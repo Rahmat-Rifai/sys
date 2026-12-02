@@ -22,8 +22,8 @@ test("image-picker dimuat sebelum content.js", () => {
   assert.ok(js.indexOf("src/core/image-picker.js") < js.indexOf("src/content.js"));
 });
 
-test("versi manifest 1.3.2", () => {
-  assert.equal(manifest.version, "1.3.2");
+test("versi manifest 1.3.3", () => {
+  assert.equal(manifest.version, "1.3.3");
 });
 
 test("content.js memakai helper, kunci posisi, label aksesibilitas, dan touch-action", () => {
@@ -100,7 +100,7 @@ test("panel ditutup dengan Escape dan jawaban diumumkan", () => {
 
 test("manifest memakai nama dan versi Ask AI", () => {
   assert.equal(manifest.name, "Ask AI");
-  assert.equal(manifest.version, "1.3.2");
+  assert.equal(manifest.version, "1.3.3");
   assert.equal(manifest.action.default_title, "Ask AI");
   assert.match(manifest.description, /minta penjelasan/);
 });
@@ -203,4 +203,12 @@ test("popup tidak punya tombol Pengaturan", () => {
 test("background tidak membuka opsi lewat pesan OPEN_OPTIONS", () => {
   assert.doesNotMatch(background, /OPEN_OPTIONS/);
   assert.doesNotMatch(background, /openOptionsPage/);
+});
+
+test("klik tombol saat permintaan berjalan tetap membuka panel", () => {
+  const openIndex = content.indexOf('panelEl.classList.add("open")');
+  const guardIndex = content.indexOf("if (inFlight) return;");
+  assert.ok(openIndex > -1);
+  assert.ok(guardIndex > -1);
+  assert.ok(openIndex < guardIndex);
 });

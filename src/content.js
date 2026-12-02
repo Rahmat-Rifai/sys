@@ -618,11 +618,12 @@
 
   async function runStudyQuery() {
     ensureUi();
-    if (!panelEl || inFlight) return;
-    inFlight = true;
-    lastAnswer = "";
+    if (!panelEl) return;
     updatePanelPlacement();
     panelEl.classList.add("open");
+    if (inFlight) return;
+    inFlight = true;
+    lastAnswer = "";
     setNotice("");
     bodyEl.className = "body";
     const useImages = includeImages;
