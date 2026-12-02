@@ -34,7 +34,13 @@ export function cleanExtractedText(rawText, maxChars = MAX_EXTRACTED_CHARS) {
   return `${joined.slice(0, cut).trimEnd()}...`;
 }
 
-export function buildStudyMessages(config, extractedText, pageTitle = "", isSelection = false) {
+export function buildStudyMessages(
+  config,
+  extractedText,
+  pageTitle = "",
+  isSelection = false,
+  images = []
+) {
   const systemPrompt =
     config && typeof config.systemPrompt === "string" && config.systemPrompt.trim().length > 0
       ? config.systemPrompt.trim()
@@ -43,9 +49,24 @@ export function buildStudyMessages(config, extractedText, pageTitle = "", isSele
   const cleanTitle = typeof pageTitle === "string" ? pageTitle.trim() : "";
   const sourceLabel = isSelection ? "Teks yang dipilih dari halaman" : "Teks dari halaman web";
   const header = cleanTitle ? `${sourceLabel} ("${cleanTitle}"):` : `${sourceLabel}:`;
+  const textContent = `${header}\n\n${String(extractedText ?? "").trim()}`;
+  const imageList = Array.isArray(images) ? images : [];
+  const userContent =
+    imageList.length === 0
+      ? textContent
+      : [
+          { type: "text", text: textContent },
+          ...imageList.flatMap((image, index) => [
+            {
+              type: "text",
+              text: `Gambar ${index + 1}: ${image.label || `Gambar ${index + 1}`}`,
+            },
+            { type: "image_url", image_url: { url: image.dataUrl, detail: "high" } },
+          ]),
+        ];
 
   return [
     { role: "system", content: systemPrompt },
-    { role: "user", content: `${header}\n\n${String(extractedText ?? "").trim()}` },
+    { role: "user", content: userContent },
   ];
 }
