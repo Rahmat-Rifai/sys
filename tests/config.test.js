@@ -23,3 +23,10 @@ test("mergeConfig mempertahankan buttonStyle saat form disimpan", () => {
   assert.equal(merged.apiKey, "baru");
   assert.equal(merged.apiBaseUrl, "https://contoh.test/v1");
 });
+
+test("prompt default menjawab sesingkat mungkin", () => {
+  assert.match(DEFAULT_CONFIG.systemPrompt, /sesingkat mungkin/i);
+  assert.match(DEFAULT_CONFIG.systemPrompt, /pilihan A atau B/i);
+  assert.match(DEFAULT_CONFIG.systemPrompt, /cukup jawab A atau B/i);
+  assert.equal(normalizeConfig({}).systemPrompt, DEFAULT_CONFIG.systemPrompt);
+});

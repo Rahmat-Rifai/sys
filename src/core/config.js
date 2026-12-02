@@ -4,7 +4,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   model: "coa/deepseek-v4-1-flash-1017",
   reasoningEffort: "",
   systemPrompt:
-    "Kamu adalah asisten belajar yang membantu memahami materi dan pertanyaan. Jawab dengan jelas, akurat, dan sertakan penjelasan singkat langkah demi langkah agar mudah dipahami.",
+    "Jawab sesingkat mungkin dan langsung ke inti. Jika pertanyaannya pilihan A atau B, cukup jawab A atau B. Jangan menambahkan penjelasan kecuali diminta.",
   showFloatingButton: true,
   buttonStyle: "visible",
 });
