@@ -2,9 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   MAX_IMAGES,
+  MAX_PNG_BYTES,
+  MAX_SOURCE_BYTES,
   fitWithin,
   selectCandidates,
   compressionSteps,
+  prepareImages,
 } from "../src/core/images.js";
 
 test("fitWithin memperkecil tanpa memperbesar", () => {
@@ -51,4 +54,85 @@ test("selectCandidates membatasi jumlah gambar", () => {
     inMain: true,
   }));
   assert.equal(selectCandidates(items).length, MAX_IMAGES);
+});
+
+function fakeBlob(type = "image/png", size = 1000) {
+  return { type, size, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
+}
+
+function fakeResponse(blob) {
+  return { ok: true, headers: { get: () => blob.type }, blob: async () => blob };
+}
+
+function fakeCanvasClass(pngSize = 1000, jpegSize = 1000) {
+  return class {
+    constructor(width, height) {
+      this.width = width;
+      this.height = height;
+    }
+    getContext() {
+      return {
+        fillStyle: "",
+        fillRect() {},
+        drawImage() {},
+        imageSmoothingEnabled: false,
+        imageSmoothingQuality: "",
+      };
+    }
+    async convertToBlob({ type }) {
+      return fakeBlob(type, type === "image/png" ? pngSize : jpegSize);
+    }
+  };
+}
+
+const bitmap = { width: 1000, height: 1000, close() {} };
+
+test("prepareImages melewati gambar gagal dan memakai PNG untuk diagram", async () => {
+  const result = await prepareImages(
+    [
+      { url: "https://contoh.test/a.png", label: "Diagram", width: 800, height: 400, inMain: true },
+      { url: "https://contoh.test/b.png", label: "Gagal", width: 800, height: 400, inMain: true },
+    ],
+    {
+      fetchImpl: async (url) => {
+        if (url.endsWith("b.png")) throw new Error("gagal");
+        return fakeResponse(fakeBlob());
+      },
+      createImageBitmapImpl: async () => bitmap,
+      OffscreenCanvasImpl: fakeCanvasClass(1000, 1000),
+      toDataUrlImpl: async (blob) => `data:${blob.type};base64,AAAA`,
+    }
+  );
+  assert.equal(result.images.length, 1);
+  assert.equal(result.images[0].label, "Diagram");
+  assert.match(result.images[0].dataUrl, /^data:image\/png/);
+  assert.equal(result.failed, 1);
+});
+
+test("prepareImages memakai JPEG saat PNG terlalu besar", async () => {
+  const result = await prepareImages(
+    [{ url: "https://contoh.test/a.png", label: "Foto", width: 800, height: 400, inMain: true }],
+    {
+      fetchImpl: async () => fakeResponse(fakeBlob()),
+      createImageBitmapImpl: async () => bitmap,
+      OffscreenCanvasImpl: fakeCanvasClass(MAX_PNG_BYTES + 1, 1000),
+      toDataUrlImpl: async (blob) => `data:${blob.type};base64,AAAA`,
+    }
+  );
+  assert.equal(result.images.length, 1);
+  assert.match(result.images[0].dataUrl, /^data:image\/jpeg/);
+});
+
+test("prepareImages melewati source di atas 8MB", async () => {
+  const result = await prepareImages(
+    [{ url: "https://contoh.test/a.png", label: "Besar", width: 800, height: 400, inMain: true }],
+    {
+      fetchImpl: async () => fakeResponse(fakeBlob("image/png", MAX_SOURCE_BYTES + 1)),
+      createImageBitmapImpl: async () => bitmap,
+      OffscreenCanvasImpl: fakeCanvasClass(),
+      toDataUrlImpl: async () => "data:image/png;base64,AAAA",
+    }
+  );
+  assert.equal(result.images.length, 0);
+  assert.equal(result.failed, 1);
 });

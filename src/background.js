@@ -1,5 +1,6 @@
 import { normalizeConfig } from "./core/config.js";
 import { cleanExtractedText, buildStudyMessages } from "./core/extractor.js";
+import { prepareImages } from "./core/images.js";
 import { askModel } from "./core/api-client.js";
 
 async function loadConfig() {
@@ -42,6 +43,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   if (message.type === "ASK_AI") {
     (async () => {
+      let prepared = { images: [], failed: 0 };
       try {
         const config = await loadConfig();
         const cleaned = cleanExtractedText(message.text);
@@ -52,16 +54,36 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           });
           return;
         }
+        prepared =
+          Array.isArray(message.images) && message.images.length > 0
+            ? await prepareImages(message.images)
+            : { images: [], failed: 0 };
         const messages = buildStudyMessages(
           config,
           cleaned,
           message.pageTitle || "",
-          Boolean(message.isSelection)
+          Boolean(message.isSelection),
+          prepared.images
         );
         const answer = await askModel(config, messages);
-        sendResponse({ ok: true, answer, usedSelection: Boolean(message.isSelection) });
+        sendResponse({
+          ok: true,
+          answer,
+          usedSelection: Boolean(message.isSelection),
+          imageCount: prepared.images.length,
+          imageFailed: prepared.failed,
+        });
       } catch (err) {
-        sendResponse({ ok: false, error: err?.message || "Terjadi kesalahan saat memanggil API." });
+        let error = err?.message || "Terjadi kesalahan saat memanggil API.";
+        if (prepared.images.length > 0 && /API error \((400|422)\)/.test(error)) {
+          error += " Model ini sepertinya tidak mendukung gambar. Pilih model vision di Pengaturan.";
+        }
+        sendResponse({
+          ok: false,
+          error,
+          imageCount: prepared.images.length,
+          imageFailed: prepared.failed,
+        });
       }
     })();
     return true;

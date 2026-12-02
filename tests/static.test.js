@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
+const background = readFileSync(new URL("../src/background.js", import.meta.url), "utf8");
 const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
 const content = readFileSync(new URL("../src/content.js", import.meta.url), "utf8");
 const optionsJs = readFileSync(new URL("../src/options.js", import.meta.url), "utf8");
@@ -129,4 +130,11 @@ test("options memakai nama dan struktur baru", () => {
 
 test("teks options tidak memakai em dash", () => {
   assert.ok(!optionsJs.includes("—"));
+});
+
+test("background menyiapkan gambar sebelum memanggil model", () => {
+  assert.match(background, /prepareImages/);
+  assert.match(background, /prepared\.images/);
+  assert.match(background, /imageCount/);
+  assert.match(background, /tidak mendukung gambar/);
 });

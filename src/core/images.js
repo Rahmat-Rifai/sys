@@ -110,3 +110,129 @@ export function selectCandidates(candidates, max = MAX_IMAGES) {
 
   return rows.slice(0, limit).map((row) => row.candidate);
 }
+
+const PNG_AREA_LIMIT = 1_500_000;
+const FETCH_TIMEOUT_MS = 10_000;
+
+function renderBlob(bitmap, maxSide, OffscreenCanvasImpl, type, quality) {
+  const { width, height } = fitWithin(bitmap.width, bitmap.height, maxSide);
+  const canvas = new OffscreenCanvasImpl(width, height);
+  const context = canvas.getContext("2d");
+  context.fillStyle = "#FFFFFF";
+  context.fillRect(0, 0, width, height);
+  context.imageSmoothingEnabled = true;
+  context.imageSmoothingQuality = "high";
+  context.drawImage(bitmap, 0, 0, width, height);
+  return canvas.convertToBlob({ type, quality });
+}
+
+async function compressBitmap(bitmap, sourceType, OffscreenCanvasImpl) {
+  if (
+    sourceType === "image/png" &&
+    Number(bitmap.width) * Number(bitmap.height) <= PNG_AREA_LIMIT
+  ) {
+    const png = await renderBlob(bitmap, 1280, OffscreenCanvasImpl, "image/png");
+    if (png.size <= MAX_PNG_BYTES) {
+      return png;
+    }
+  }
+
+  for (const step of compressionSteps()) {
+    const jpeg = await renderBlob(
+      bitmap,
+      step.maxSide,
+      OffscreenCanvasImpl,
+      "image/jpeg",
+      step.quality
+    );
+    if (jpeg.size <= MAX_IMAGE_BYTES) {
+      return jpeg;
+    }
+  }
+  return null;
+}
+
+async function blobToDataUrl(blob) {
+  const buffer = await blob.arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + chunkSize));
+  }
+  return `data:${blob.type || "application/octet-stream"};base64,${btoa(binary)}`;
+}
+
+export async function prepareImages(candidates, deps = {}) {
+  const fetchImpl = deps.fetchImpl || ((url, options) => fetch(url, options));
+  const createImageBitmapImpl =
+    deps.createImageBitmapImpl || ((blob) => createImageBitmap(blob));
+  const OffscreenCanvasImpl = deps.OffscreenCanvasImpl || OffscreenCanvas;
+  const toDataUrlImpl = deps.toDataUrlImpl || blobToDataUrl;
+  const images = [];
+  let failed = 0;
+  let totalChars = 0;
+
+  for (const candidate of selectCandidates(candidates)) {
+    let bitmap = null;
+    let timer = null;
+    try {
+      const controller =
+        typeof AbortController === "function" ? new AbortController() : null;
+      if (controller) {
+        timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+      }
+      const response = await fetchImpl(candidate.url, {
+        credentials: "include",
+        ...(controller ? { signal: controller.signal } : {}),
+      });
+      if (!response || !response.ok) {
+        throw new Error("Gagal mengambil gambar.");
+      }
+      const blob = await response.blob();
+      if (!blob) {
+        throw new Error("Gambar kosong.");
+      }
+      const sourceType = String(
+        blob.type || response.headers?.get?.("content-type") || ""
+      )
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+      if (!sourceType.startsWith("image/")) {
+        throw new Error("Bukan gambar.");
+      }
+      if (!Number.isFinite(blob.size) || blob.size > MAX_SOURCE_BYTES) {
+        throw new Error("Ukuran gambar terlalu besar.");
+      }
+      bitmap = await createImageBitmapImpl(blob);
+      const compressed = await compressBitmap(bitmap, sourceType, OffscreenCanvasImpl);
+      if (!compressed) {
+        throw new Error("Gambar tetap terlalu besar setelah dikompres.");
+      }
+      const dataUrl = await toDataUrlImpl(compressed);
+      if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) {
+        throw new Error("Gambar gagal dikodekan.");
+      }
+      if (totalChars + dataUrl.length > MAX_TOTAL_DATA_URL_CHARS) {
+        throw new Error("Total gambar melewati batas.");
+      }
+      totalChars += dataUrl.length;
+      images.push({
+        dataUrl,
+        label: typeof candidate.label === "string" ? candidate.label : "",
+      });
+    } catch {
+      failed += 1;
+    } finally {
+      if (timer) {
+        clearTimeout(timer);
+      }
+      if (bitmap && typeof bitmap.close === "function") {
+        bitmap.close();
+      }
+    }
+  }
+
+  return { images, failed };
+}
