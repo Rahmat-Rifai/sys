@@ -43,10 +43,12 @@
   let metaEl = null;
   let copyBtn = null;
   let transparentToggleEl = null;
+  let imageToggleEl = null;
   let lastAnswer = "";
   let inFlight = false;
   let showFloatingButton = true;
   let buttonStyle = "visible";
+  let includeImages = false;
   let position = null;
   let dragState = null;
   let suppressClick = false;
@@ -151,6 +153,47 @@
     };
   }
 
+  const MAX_PAGE_IMAGES = 20;
+
+  function isAllowedImageUrl(url) {
+    if (typeof url !== "string" || url.length === 0) return false;
+    if (/^data:image\//i.test(url)) return url.length <= 2_000_000;
+    return /^https?:\/\//i.test(url);
+  }
+
+  function imageLabel(img) {
+    const figure = img.closest("figure");
+    const caption = figure ? figure.querySelector("figcaption") : null;
+    const raw = (caption?.textContent || img.alt || "").replace(/\s+/g, " ").trim();
+    return raw.slice(0, 120);
+  }
+
+  function collectPageImages() {
+    const candidates = [];
+    const seen = new Set();
+    for (const img of document.querySelectorAll("img")) {
+      if (candidates.length >= MAX_PAGE_IMAGES) break;
+      const url = img.currentSrc || img.src;
+      if (!isAllowedImageUrl(url) || seen.has(url)) continue;
+      if (img.naturalWidth < 100 || img.naturalHeight < 100) continue;
+      if (img.naturalWidth * img.naturalHeight < 20000) continue;
+      if (isElementHidden(img)) continue;
+      const rect = img.getBoundingClientRect();
+      if (rect.width < 80 || rect.height < 80) continue;
+      const inMain = Boolean(img.closest("article, main, [role='main']"));
+      if (!inMain && img.closest("header, footer, nav, aside")) continue;
+      seen.add(url);
+      candidates.push({
+        url,
+        label: imageLabel(img),
+        width: img.naturalWidth,
+        height: img.naturalHeight,
+        inMain,
+      });
+    }
+    return candidates;
+  }
+
   async function copyTextWithFallback(text) {
     if (navigator.clipboard && window.isSecureContext) {
       try {
@@ -180,6 +223,8 @@
     showFloatingButton =
       typeof cfg.showFloatingButton === "boolean" ? cfg.showFloatingButton : true;
     buttonStyle = cfg.buttonStyle === "transparent" ? "transparent" : "visible";
+    includeImages = cfg.includeImages === true;
+    if (imageToggleEl) imageToggleEl.checked = includeImages;
     syncVisibility();
   }
 
@@ -326,6 +371,19 @@
       await chrome.storage.local.set({ studyAssistantConfig: next });
     } catch {
       // Gaya tetap berlaku di sesi ini walau penyimpanan gagal.
+    }
+  }
+
+  async function onImageToggleChange() {
+    includeImages = imageToggleEl.checked;
+    try {
+      const stored = await chrome.storage.local.get("studyAssistantConfig");
+      const current = stored?.studyAssistantConfig;
+      const next = current && typeof current === "object" ? { ...current } : {};
+      next.includeImages = includeImages;
+      await chrome.storage.local.set({ studyAssistantConfig: next });
+    } catch {
+      // Pilihan tetap berlaku di sesi ini walau penyimpanan gagal.
     }
   }
 
@@ -504,7 +562,19 @@
     transparentLabel.className = "mini-toggle";
     transparentLabel.append(transparentToggleEl, document.createTextNode("Tombol transparan"));
 
-    footer.append(metaEl, transparentLabel, retryBtn);
+    imageToggleEl = document.createElement("input");
+    imageToggleEl.type = "checkbox";
+    imageToggleEl.id = "imageToggle";
+    imageToggleEl.checked = includeImages;
+    imageToggleEl.addEventListener("change", () => {
+      onImageToggleChange();
+    });
+
+    const imageLabelEl = document.createElement("label");
+    imageLabelEl.className = "mini-toggle";
+    imageLabelEl.append(imageToggleEl, document.createTextNode("Sertakan gambar"));
+
+    footer.append(metaEl, transparentLabel, imageLabelEl, retryBtn);
     panelEl.append(header, bodyEl, footer);
 
     triggerBtn = document.createElement("button");
@@ -548,10 +618,12 @@
     updatePanelPlacement();
     panelEl.classList.add("open");
     bodyEl.className = "body";
-    bodyEl.textContent = "Membaca teks...";
+    bodyEl.textContent = includeImages ? "Menyiapkan teks dan gambar..." : "Membaca teks...";
 
     const payload = extractPagePayload();
-    metaEl.textContent = payload.isSelection ? "Sumber: Teks terpilih" : "Sumber: Halaman web";
+    const images = includeImages ? collectPageImages() : [];
+    const sourceMeta = payload.isSelection ? "Sumber: Teks terpilih" : "Sumber: Halaman web";
+    metaEl.textContent = sourceMeta;
 
     try {
       const res = await chrome.runtime.sendMessage({
@@ -559,11 +631,19 @@
         text: payload.text,
         pageTitle: payload.pageTitle,
         isSelection: payload.isSelection,
+        images,
       });
       if (res && res.ok) {
         lastAnswer = res.answer || "";
         bodyEl.className = "body";
         bodyEl.textContent = lastAnswer;
+        if (includeImages) {
+          const imageCount = Number(res.imageCount) || 0;
+          metaEl.textContent =
+            imageCount > 0
+              ? `${sourceMeta} + ${imageCount} gambar`
+              : `${sourceMeta} (gambar tidak tersedia)`;
+        }
       } else {
         bodyEl.className = "body error";
         bodyEl.textContent = (res && res.error) || "Gagal mendapatkan jawaban dari API.";

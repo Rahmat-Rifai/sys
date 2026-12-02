@@ -138,3 +138,19 @@ test("background menyiapkan gambar sebelum memanggil model", () => {
   assert.match(background, /imageCount/);
   assert.match(background, /tidak mendukung gambar/);
 });
+
+test("panel punya toggle gambar dan hanya mengumpulkan saat aktif", () => {
+  assert.match(content, /includeImages/);
+  assert.match(content, /Sertakan gambar/);
+  assert.match(content, /querySelectorAll\("img"\)/);
+  assert.match(content, /naturalWidth/);
+  assert.match(content, /figcaption/);
+  assert.match(content, /Menyiapkan teks dan gambar/);
+  assert.match(content, /imageCount/);
+  assert.match(content, /images,/);
+});
+
+test("gambar dari header/footer/nav/aside dilewati", () => {
+  assert.match(content, /header, footer, nav, aside/);
+  assert.match(content, /article, main, \[role='main'\]/);
+});
