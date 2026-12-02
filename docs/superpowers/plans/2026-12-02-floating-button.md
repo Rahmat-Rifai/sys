@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Tombol melayang "Tanya AI" menjadi tombol bulat ikon tanpa teks, punya pilihan gaya Terlihat/Transparan di Pengaturan, dan bisa digeser dengan posisi yang diingat.
+**Goal:** Tombol melayang "Tanya AI" menjadi tombol bulat ikon tanpa teks, punya pilihan gaya Terlihat/Transparan di panel jawaban, dan bisa digeser dengan posisi yang diingat.
 
 **Architecture:** Ekstensi MV3 tanpa build step. Logika murni tombol melayang (clamp posisi, deteksi drag, penempatan panel, status tampil) dipisah ke `src/core/floating-button.js` sebagai script klasik yang juga bisa diuji via Node. `src/content.js` memakai helper itu untuk drag & panel; `config.js` menyimpan opsi `buttonStyle`.
 
@@ -227,7 +227,7 @@ Di `src/core/config.js`: tambah `buttonStyle: "visible"` ke `DEFAULT_CONFIG`; de
 - [ ] **Step 4: Jalankan test, pastikan lulus**
 
 Run: `npm test`
-Expected: 10 test PASS.
+Expected: 11 test PASS.
 
 - [ ] **Step 5: Commit**
 
@@ -307,7 +307,7 @@ Perubahan inti (pertahankan struktur IIFE + shadow DOM yang ada):
 - `syncVisibility()`: `.hidden` bila `!showFloatingButton`; `.transparent` bila `showFloatingButton && buttonStyle === "transparent"`.
 - Posisi: `loadPosition()` baca `floatingButtonPosition`, clamp via `clampPosition` dengan ukuran tombol 46; `applyPosition({left,top})` set `style.left/top` dan `style.right = "auto"`, `style.bottom = "auto"`. Bila tidak ada posisi, biarkan anchor kanan-bawah.
 - Drag (Pointer Events pada trigger): `pointerdown` simpan `startX/startY`, rect host, `pointerId`, `setPointerCapture`; `pointermove` hitung dx/dy, bila `isDrag` aktifkan `dragging`, hitung target = clampPosition(left0+dx, top0+dy, 46, 46, innerWidth, innerHeight), set style; `pointerup` bila `dragging`: simpan `chrome.storage.local.set({ floatingButtonPosition: { left, top } }).catch(() => {})`, set `suppressClick = true`. Di handler `click` pada trigger: bila `suppressClick` true → reset dan return; selain itu `runStudyQuery()`.
-- Panel: sebelum `panelEl.classList.add("open")`, panggil `choosePanelPlacement` memakai `triggerBtn.getBoundingClientRect()` dan `panelEl.getBoundingClientRect()`; set kelas `panel-below` pada wrap bila `vertical === "below"`, `align-left` bila `align === "left"`, dan `panelEl.style.maxWidth = maxWidth + "px"`. CSS: `.wrap.align-left { align-items:flex-start; }`, `.wrap.panel-below { flex-direction:column-reverse; }`.
+- Panel: sebelum `panelEl.classList.add("open")`, panggil `updatePanelPlacement()` yang memakai `choosePanelPlacement` dengan `triggerBtn.getBoundingClientRect()`; set kelas `below` pada `panelEl` bila `vertical === "below"`, `align-left` bila `align === "left"`, lalu `panelEl.style.maxWidth = placement.maxWidth + "px"` dan `panelEl.style.maxHeight` sesuai ruang. CSS: `.panel { position:absolute; right:0; bottom:calc(100% + 10px); box-sizing:border-box; }`, `.panel.below { bottom:auto; top:calc(100% + 10px); }`, `.panel.align-left { right:auto; left:0; }`.
 - Kontrol gaya di footer panel: checkbox `transparentToggle` + label "Tombol transparan" (sebelum tombol "Baca Ulang"). Saat dicentang: `buttonStyle = "transparent"`, panggil `syncVisibility()`, lalu simpan ke `studyAssistantConfig` (baca objek lama, spread, set `buttonStyle`, `chrome.storage.local.set(...).catch(() => {})`). Saat config berubah dari tab lain, sinkronkan `transparentToggle.checked`.
 - `src/core/config.js`: tambah `mergeConfig(storedConfig, overrides)` yang melakukan `normalizeConfig({ ...stored, ...overrides })`. `src/options.js`: simpan `savedConfig` hasil `normalizeConfig` saat load, dan `readFormConfig()` memakai `mergeConfig(savedConfig, {...field form...})` supaya `buttonStyle` tidak kembali ke `"visible"` saat tombol Simpan ditekan.
 - Inisialisasi: `chrome.storage.local.get([...])` memuat config + posisi; listener `onChanged` menerapkan config/posisi baru; listener `resize` meng-clamp ulang posisi yang sedang dipakai.

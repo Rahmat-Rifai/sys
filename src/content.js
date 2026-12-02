@@ -227,6 +227,24 @@
     applyPosition(clampToViewport(dragState.left + dx, dragState.top + dy));
   }
 
+  function persistPosition() {
+    if (!position) return;
+    try {
+      chrome.storage.local
+        .set({ floatingButtonPosition: { left: position.left, top: position.top } })
+        .catch(() => {});
+    } catch {
+      // Konteks ekstensi sudah tidak valid (mis. setelah reload ekstensi).
+    }
+  }
+
+  function cancelDrag() {
+    if (!dragState) return;
+    const wasDragging = dragState.dragging;
+    dragState = null;
+    if (wasDragging) persistPosition();
+  }
+
   function attachDragHandlers() {
     triggerBtn.addEventListener("pointerdown", (event) => {
       if (event.button !== 0) return;
@@ -276,21 +294,12 @@
         window.setTimeout(() => {
           suppressClick = false;
         }, 0);
-        if (position) {
-          chrome.storage.local
-            .set({ floatingButtonPosition: { left: position.left, top: position.top } })
-            .catch(() => {});
-        }
+        persistPosition();
       }
     };
     triggerBtn.addEventListener("pointerup", finishDrag);
     triggerBtn.addEventListener("pointercancel", finishDrag);
-    triggerBtn.addEventListener("lostpointercapture", () => {
-      dragState = null;
-    });
-    window.addEventListener("blur", () => {
-      dragState = null;
-    });
+    triggerBtn.addEventListener("lostpointercapture", cancelDrag);
   }
 
   function updatePanelPlacement() {
@@ -384,11 +393,14 @@
       .panel.align-left { right:auto; left:0; }
       .panel.open { display:flex; }
       .header {
-        display:flex; align-items:center; justify-content:space-between; gap:8px;
+        display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
         padding:10px 12px; background:#1E293B; border-bottom:1px solid #334155;
       }
-      .title { font-size:13px; font-weight:700; color:#E2E8F0; }
-      .header-actions { display:flex; align-items:center; gap:6px; }
+      .title {
+        min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+        font-size:13px; font-weight:700; color:#E2E8F0;
+      }
+      .header-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
       .mini-btn {
         background:#334155; color:#F8FAFC; border:none; border-radius:8px;
         padding:5px 9px; font-size:12px; cursor:pointer; font-family:inherit;
@@ -571,6 +583,8 @@
     ensureUi();
     loadPosition(res?.floatingButtonPosition);
   });
+
+  window.addEventListener("blur", cancelDrag);
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return;

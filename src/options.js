@@ -58,15 +58,19 @@ resetPromptBtn.addEventListener("click", () => {
 });
 
 saveBtn.addEventListener("click", async () => {
-  const stored = await chrome.storage.local.get("studyAssistantConfig");
-  const cfg = readFormConfig(stored?.studyAssistantConfig);
-  savedConfig = cfg;
-  await chrome.storage.local.set({ studyAssistantConfig: cfg });
-  const err = validateConfigForRequest(cfg);
-  if (err) {
-    showFeedback(`Pengaturan disimpan, tetapi belum lengkap: ${err}`, true);
-  } else {
-    showFeedback("Pengaturan berhasil disimpan!");
+  try {
+    const stored = await chrome.storage.local.get("studyAssistantConfig");
+    const cfg = readFormConfig(stored?.studyAssistantConfig);
+    savedConfig = cfg;
+    await chrome.storage.local.set({ studyAssistantConfig: cfg });
+    const err = validateConfigForRequest(cfg);
+    if (err) {
+      showFeedback(`Pengaturan disimpan, tetapi belum lengkap: ${err}`, true);
+    } else {
+      showFeedback("Pengaturan berhasil disimpan!");
+    }
+  } catch {
+    showFeedback("Gagal menyimpan pengaturan. Coba muat ulang halaman ini.", true);
   }
 });
 

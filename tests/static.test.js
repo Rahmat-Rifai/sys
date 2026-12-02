@@ -47,3 +47,19 @@ test("options.js membaca ulang config tersimpan saat Simpan ditekan", () => {
     /saveBtn\.addEventListener\("click", async \(\) => \{[\s\S]*?chrome\.storage\.local\.get\("studyAssistantConfig"\)/
   );
 });
+
+test("header panel melipat agar tombol tutup tetap terjangkau di panel sempit", () => {
+  assert.match(content, /\.header\s*\{[^}]*flex-wrap:wrap/);
+  assert.match(content, /\.header-actions\s*\{[^}]*flex-wrap:wrap/);
+  assert.match(content, /\.title\s*\{[^}]*text-overflow:ellipsis/);
+});
+
+test("drag yang dibatalkan menyimpan posisi dan listener blur tidak menumpuk", () => {
+  assert.match(content, /function cancelDrag\(\)[\s\S]*?persistPosition\(\)/);
+  assert.match(content, /window\.addEventListener\("blur", cancelDrag\)/);
+  assert.equal(content.match(/addEventListener\("blur"/g).length, 1);
+});
+
+test("options.js menangani gagal baca/tulis config saat Simpan", () => {
+  assert.match(optionsJs, /Gagal menyimpan pengaturan/);
+});
