@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, normalizeConfig, validateConfigForRequest } from "./core/config.js";
+import { DEFAULT_CONFIG, mergeConfig, normalizeConfig, validateConfigForRequest } from "./core/config.js";
 
 const apiBaseUrlEl = document.getElementById("apiBaseUrl");
 const apiKeyEl = document.getElementById("apiKey");
@@ -17,8 +17,10 @@ function showFeedback(text, isError = false) {
   feedbackEl.textContent = text;
 }
 
+let savedConfig = {};
+
 function readFormConfig() {
-  return normalizeConfig({
+  return mergeConfig(savedConfig, {
     apiBaseUrl: apiBaseUrlEl.value,
     apiKey: apiKeyEl.value,
     model: modelEl.value,
@@ -31,6 +33,7 @@ function readFormConfig() {
 async function load() {
   const stored = await chrome.storage.local.get("studyAssistantConfig");
   const cfg = normalizeConfig(stored?.studyAssistantConfig);
+  savedConfig = cfg;
   apiBaseUrlEl.value = cfg.apiBaseUrl;
   apiKeyEl.value = cfg.apiKey;
   modelEl.value = cfg.model;

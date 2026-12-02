@@ -43,6 +43,12 @@ export function normalizeConfig(raw) {
   };
 }
 
+export function mergeConfig(storedConfig, overrides) {
+  const base = storedConfig && typeof storedConfig === "object" ? storedConfig : {};
+  const next = overrides && typeof overrides === "object" ? overrides : {};
+  return normalizeConfig({ ...base, ...next });
+}
+
 export function validateConfigForRequest(config) {
   if (!config || !config.apiBaseUrl) {
     return "API Base URL belum diisi. Buka Pengaturan ekstensi untuk mengisinya.";

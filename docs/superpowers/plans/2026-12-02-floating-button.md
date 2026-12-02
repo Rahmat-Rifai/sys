@@ -227,7 +227,7 @@ Di `src/core/config.js`: tambah `buttonStyle: "visible"` ke `DEFAULT_CONFIG`; de
 - [ ] **Step 4: Jalankan test, pastikan lulus**
 
 Run: `npm test`
-Expected: 9 test PASS.
+Expected: 10 test PASS.
 
 - [ ] **Step 5: Commit**
 
@@ -242,7 +242,10 @@ git commit -m "feat: opsi buttonStyle visible/transparent"
 
 **Files:**
 - Modify: `src/content.js`
+- Modify: `src/options.js` (pakai `mergeConfig` agar `buttonStyle` tidak ter-reset saat menyimpan)
+- Modify: `src/core/config.js` (tambah `mergeConfig`)
 - Modify: `manifest.json` (tambah `src/core/floating-button.js` sebelum `src/content.js`; versi `1.1.0`)
+- Modify: `tests/config.test.js` (test `mergeConfig`)
 - Create: `tests/static.test.js`
 
 **Interfaces:**
@@ -260,6 +263,7 @@ import { readFileSync } from "node:fs";
 
 const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
 const content = readFileSync(new URL("../src/content.js", import.meta.url), "utf8");
+const optionsJs = readFileSync(new URL("../src/options.js", import.meta.url), "utf8");
 
 test("floating-button dimuat sebelum content.js", () => {
   const js = manifest.content_scripts[0].js;
@@ -282,6 +286,10 @@ test("panel punya kontrol transparan, bukan di halaman pengaturan", () => {
   assert.match(content, /transparentToggle/);
   assert.match(content, /Tombol transparan/);
 });
+
+test("options.js memakai mergeConfig agar buttonStyle tidak hilang saat simpan", () => {
+  assert.match(optionsJs, /mergeConfig/);
+});
 ```
 
 - [ ] **Step 2: Jalankan test, pastikan gagal**
@@ -301,6 +309,7 @@ Perubahan inti (pertahankan struktur IIFE + shadow DOM yang ada):
 - Drag (Pointer Events pada trigger): `pointerdown` simpan `startX/startY`, rect host, `pointerId`, `setPointerCapture`; `pointermove` hitung dx/dy, bila `isDrag` aktifkan `dragging`, hitung target = clampPosition(left0+dx, top0+dy, 46, 46, innerWidth, innerHeight), set style; `pointerup` bila `dragging`: simpan `chrome.storage.local.set({ floatingButtonPosition: { left, top } }).catch(() => {})`, set `suppressClick = true`. Di handler `click` pada trigger: bila `suppressClick` true → reset dan return; selain itu `runStudyQuery()`.
 - Panel: sebelum `panelEl.classList.add("open")`, panggil `choosePanelPlacement` memakai `triggerBtn.getBoundingClientRect()` dan `panelEl.getBoundingClientRect()`; set kelas `panel-below` pada wrap bila `vertical === "below"`, `align-left` bila `align === "left"`, dan `panelEl.style.maxWidth = maxWidth + "px"`. CSS: `.wrap.align-left { align-items:flex-start; }`, `.wrap.panel-below { flex-direction:column-reverse; }`.
 - Kontrol gaya di footer panel: checkbox `transparentToggle` + label "Tombol transparan" (sebelum tombol "Baca Ulang"). Saat dicentang: `buttonStyle = "transparent"`, panggil `syncVisibility()`, lalu simpan ke `studyAssistantConfig` (baca objek lama, spread, set `buttonStyle`, `chrome.storage.local.set(...).catch(() => {})`). Saat config berubah dari tab lain, sinkronkan `transparentToggle.checked`.
+- `src/core/config.js`: tambah `mergeConfig(storedConfig, overrides)` yang melakukan `normalizeConfig({ ...stored, ...overrides })`. `src/options.js`: simpan `savedConfig` hasil `normalizeConfig` saat load, dan `readFormConfig()` memakai `mergeConfig(savedConfig, {...field form...})` supaya `buttonStyle` tidak kembali ke `"visible"` saat tombol Simpan ditekan.
 - Inisialisasi: `chrome.storage.local.get([...])` memuat config + posisi; listener `onChanged` menerapkan config/posisi baru; listener `resize` meng-clamp ulang posisi yang sedang dipakai.
 - Tetap jaga guard `window.__asistenBelajarAiLoaded`, pemanggilan `ensureUi()`, dan pesan `EXTRACT_PAGE_TEXT`.
 
@@ -312,7 +321,7 @@ Expected: semua PASS, tidak ada error sintaks.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/content.js manifest.json tests/static.test.js
+git add src/content.js src/options.js src/core/config.js manifest.json tests/static.test.js tests/config.test.js
 git commit -m "feat: tombol bulat ikon, mode transparan, drag + simpan posisi"
 ```
 

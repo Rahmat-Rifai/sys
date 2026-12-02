@@ -36,14 +36,20 @@
   ]);
 
   let shadowRoot = null;
+  let hostEl = null;
   let triggerBtn = null;
   let panelEl = null;
   let bodyEl = null;
   let metaEl = null;
   let copyBtn = null;
+  let transparentToggleEl = null;
   let lastAnswer = "";
   let inFlight = false;
   let showFloatingButton = true;
+  let buttonStyle = "visible";
+  let position = null;
+  let dragState = null;
+  let suppressClick = false;
 
   function isElementHidden(el) {
     if (!el || el.nodeType !== Node.ELEMENT_NODE) return false;
@@ -169,6 +175,155 @@
     }
   }
 
+  function createTriggerIcon() {
+    const svgNs = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(svgNs, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "22");
+    svg.setAttribute("height", "22");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(svgNs, "path");
+    path.setAttribute("d", "M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5Z");
+    path.setAttribute("fill", "currentColor");
+    svg.appendChild(path);
+    return svg;
+  }
+
+  function applyConfig(rawConfig) {
+    const cfg = rawConfig && typeof rawConfig === "object" ? rawConfig : {};
+    showFloatingButton =
+      typeof cfg.showFloatingButton === "boolean" ? cfg.showFloatingButton : true;
+    buttonStyle = cfg.buttonStyle === "transparent" ? "transparent" : "visible";
+    syncVisibility();
+  }
+
+  function clampToViewport(left, top) {
+    return ABAI_FLOATING_BUTTON.clampPosition({
+      left,
+      top,
+      width: 46,
+      height: 46,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+    });
+  }
+
+  function applyPosition(pos) {
+    if (!hostEl || !pos) return;
+    position = pos;
+    hostEl.style.left = `${pos.left}px`;
+    hostEl.style.top = `${pos.top}px`;
+    hostEl.style.right = "auto";
+    hostEl.style.bottom = "auto";
+  }
+
+  function loadPosition(raw) {
+    if (!raw || typeof raw.left !== "number" || typeof raw.top !== "number") return;
+    applyPosition(clampToViewport(raw.left, raw.top));
+  }
+
+  function moveByDrag(dx, dy) {
+    if (!dragState) return;
+    applyPosition(clampToViewport(dragState.left + dx, dragState.top + dy));
+  }
+
+  function attachDragHandlers() {
+    triggerBtn.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || dragState) return;
+      const rect = hostEl.getBoundingClientRect();
+      dragState = {
+        startX: event.clientX,
+        startY: event.clientY,
+        left: rect.left,
+        top: rect.top,
+        pointerId: event.pointerId,
+        dragging: false,
+      };
+      try {
+        triggerBtn.setPointerCapture(event.pointerId);
+      } catch {
+        // Pointer capture tidak tersedia; drag tetap jalan selama pointer di tombol.
+      }
+    });
+
+    triggerBtn.addEventListener("pointermove", (event) => {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      const dx = event.clientX - dragState.startX;
+      const dy = event.clientY - dragState.startY;
+      if (!dragState.dragging) {
+        if (!ABAI_FLOATING_BUTTON.isDrag(dx, dy)) return;
+        dragState.dragging = true;
+      }
+      event.preventDefault();
+      moveByDrag(dx, dy);
+    });
+
+    const finishDrag = (event) => {
+      if (!dragState || event.pointerId !== dragState.pointerId) return;
+      const wasDragging = dragState.dragging;
+      dragState = null;
+      try {
+        triggerBtn.releasePointerCapture(event.pointerId);
+      } catch {
+        // Abaikan bila capture sudah lepas.
+      }
+      if (wasDragging) {
+        suppressClick = true;
+        window.setTimeout(() => {
+          suppressClick = false;
+        }, 0);
+        if (position) {
+          chrome.storage.local
+            .set({ floatingButtonPosition: { left: position.left, top: position.top } })
+            .catch(() => {});
+        }
+      }
+    };
+    triggerBtn.addEventListener("pointerup", finishDrag);
+    triggerBtn.addEventListener("pointercancel", finishDrag);
+  }
+
+  function updatePanelPlacement() {
+    if (!panelEl || !triggerBtn) return;
+    const triggerRect = triggerBtn.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const panelWidth = Math.min(360, viewportWidth - 28);
+    const panelMaxHeight = Math.min(Math.round(viewportHeight * 0.58), viewportHeight - 28);
+    const placement = ABAI_FLOATING_BUTTON.choosePanelPlacement({
+      triggerLeft: triggerRect.left,
+      triggerTop: triggerRect.top,
+      triggerWidth: triggerRect.width,
+      triggerHeight: triggerRect.height,
+      panelWidth,
+      panelMaxHeight,
+      viewportWidth,
+      viewportHeight,
+    });
+    panelEl.classList.toggle("below", placement.vertical === "below");
+    panelEl.classList.toggle("align-left", placement.align === "left");
+    panelEl.style.maxWidth = `${placement.maxWidth}px`;
+    const space =
+      placement.vertical === "above"
+        ? triggerRect.top - 10
+        : viewportHeight - triggerRect.bottom - 10;
+    panelEl.style.maxHeight = `${Math.max(120, Math.min(panelMaxHeight, space))}px`;
+  }
+
+  async function onTransparentToggleChange() {
+    buttonStyle = transparentToggleEl.checked ? "transparent" : "visible";
+    syncVisibility();
+    try {
+      const stored = await chrome.storage.local.get("studyAssistantConfig");
+      const current = stored?.studyAssistantConfig;
+      const next = current && typeof current === "object" ? { ...current } : {};
+      next.buttonStyle = buttonStyle;
+      await chrome.storage.local.set({ studyAssistantConfig: next });
+    } catch {
+      // Gaya tetap berlaku di sesi ini walau penyimpanan gagal.
+    }
+  }
+
   function ensureUi() {
     if (shadowRoot && shadowRoot.host && shadowRoot.host.isConnected) return;
     const mountTarget = document.documentElement || document.body;
@@ -179,6 +334,7 @@
 
     const host = document.createElement("div");
     host.id = HOST_ID;
+    hostEl = host;
     shadowRoot = host.attachShadow({ mode: "open" });
 
     const style = document.createElement("style");
@@ -193,23 +349,28 @@
         direction: ltr;
         text-align: left;
       }
-      .wrap { display:flex; flex-direction:column; align-items:flex-end; gap:10px; }
+      .wrap { display:flex; flex-direction:column; align-items:flex-end; }
       .trigger {
-        display:inline-flex; align-items:center; gap:6px;
+        width:46px; height:46px; padding:0;
+        display:inline-flex; align-items:center; justify-content:center;
         background:#2563EB; color:#FFFFFF; border:2px solid #FFFFFF;
-        border-radius:999px; padding:10px 14px; font-size:13px; font-weight:700;
+        border-radius:50%;
         box-shadow:0 4px 14px rgba(15,23,42,0.28); cursor:pointer;
-        user-select:none; touch-action:manipulation; font-family:inherit;
+        user-select:none; touch-action:none; font-family:inherit;
       }
       .trigger:active { transform:scale(0.97); }
       .trigger.hidden { display:none; }
+      .trigger.transparent { opacity:0; }
       .panel {
+        position:absolute; right:0; bottom:calc(100% + 10px);
         display:none; flex-direction:column;
         width:min(360px, calc(100vw - 28px)); max-height:58vh;
         background:#0F172A; color:#F8FAFC; border:1px solid #334155;
         border-radius:14px; box-shadow:0 10px 30px rgba(15,23,42,0.45);
         overflow:hidden;
       }
+      .panel.below { bottom:auto; top:calc(100% + 10px); }
+      .panel.align-left { right:auto; left:0; }
       .panel.open { display:flex; }
       .header {
         display:flex; align-items:center; justify-content:space-between; gap:8px;
@@ -232,10 +393,15 @@
       }
       .body.error { color:#FCA5A5; }
       .footer {
-        display:flex; align-items:center; justify-content:space-between; gap:8px;
+        display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
         padding:8px 12px; background:#1E293B; border-top:1px solid #334155;
         font-size:11.5px; color:#94A3B8;
       }
+      .mini-toggle {
+        display:inline-flex; align-items:center; gap:5px;
+        font-size:11.5px; color:#CBD5E1; cursor:pointer; user-select:none;
+      }
+      .mini-toggle input { margin:0; width:13px; height:13px; accent-color:#2563EB; }
     `;
 
     const wrap = document.createElement("div");
@@ -300,14 +466,34 @@
     retryBtn.textContent = "Baca Ulang";
     retryBtn.addEventListener("click", () => runStudyQuery());
 
-    footer.append(metaEl, retryBtn);
+    transparentToggleEl = document.createElement("input");
+    transparentToggleEl.type = "checkbox";
+    transparentToggleEl.id = "transparentToggle";
+    transparentToggleEl.addEventListener("change", () => {
+      onTransparentToggleChange();
+    });
+
+    const transparentLabel = document.createElement("label");
+    transparentLabel.className = "mini-toggle";
+    transparentLabel.append(transparentToggleEl, document.createTextNode("Tombol transparan"));
+
+    footer.append(metaEl, transparentLabel, retryBtn);
     panelEl.append(header, bodyEl, footer);
 
     triggerBtn = document.createElement("button");
     triggerBtn.type = "button";
     triggerBtn.className = "trigger";
-    triggerBtn.textContent = "Tanya AI";
-    triggerBtn.addEventListener("click", () => runStudyQuery());
+    triggerBtn.setAttribute("aria-label", "Tanya AI");
+    triggerBtn.title = "Tanya AI";
+    triggerBtn.appendChild(createTriggerIcon());
+    attachDragHandlers();
+    triggerBtn.addEventListener("click", () => {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
+      runStudyQuery();
+    });
 
     wrap.append(panelEl, triggerBtn);
     shadowRoot.append(style, wrap);
@@ -317,10 +503,11 @@
 
   function syncVisibility() {
     if (!triggerBtn) return;
-    if (showFloatingButton) {
-      triggerBtn.classList.remove("hidden");
-    } else {
-      triggerBtn.classList.add("hidden");
+    const state = ABAI_FLOATING_BUTTON.resolveButtonState(showFloatingButton, buttonStyle);
+    triggerBtn.classList.toggle("hidden", state === "hidden");
+    triggerBtn.classList.toggle("transparent", state === "transparent");
+    if (transparentToggleEl) {
+      transparentToggleEl.checked = buttonStyle === "transparent";
     }
   }
 
@@ -329,6 +516,7 @@
     if (!panelEl || inFlight) return;
     inFlight = true;
     lastAnswer = "";
+    updatePanelPlacement();
     panelEl.classList.add("open");
     bodyEl.className = "body";
     bodyEl.textContent = "Membaca teks & meminta penjelasan dari AI...";
@@ -367,18 +555,25 @@
     return false;
   });
 
-  chrome.storage.local.get("studyAssistantConfig", (res) => {
-    const cfg = res?.studyAssistantConfig;
-    showFloatingButton = cfg && typeof cfg.showFloatingButton === "boolean" ? cfg.showFloatingButton : true;
+  chrome.storage.local.get(["studyAssistantConfig", "floatingButtonPosition"], (res) => {
+    applyConfig(res?.studyAssistantConfig);
     ensureUi();
-    syncVisibility();
+    loadPosition(res?.floatingButtonPosition);
   });
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
-    if (areaName !== "local" || !changes.studyAssistantConfig) return;
-    const next = changes.studyAssistantConfig.newValue;
-    showFloatingButton = next && typeof next.showFloatingButton === "boolean" ? next.showFloatingButton : true;
-    ensureUi();
-    syncVisibility();
+    if (areaName !== "local") return;
+    if (changes.studyAssistantConfig) {
+      applyConfig(changes.studyAssistantConfig.newValue);
+      ensureUi();
+    }
+    if (changes.floatingButtonPosition) {
+      loadPosition(changes.floatingButtonPosition.newValue);
+    }
+  });
+
+  window.addEventListener("resize", () => {
+    if (!position) return;
+    applyPosition(clampToViewport(position.left, position.top));
   });
 })();

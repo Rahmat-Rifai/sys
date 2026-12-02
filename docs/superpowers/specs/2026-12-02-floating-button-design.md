@@ -60,3 +60,4 @@ halaman.
 - `src/core/config.js`
 - `src/core/floating-button.js` (baru)
 - `src/content.js`
+- `src/options.js` (hanya mempertahankan `buttonStyle` saat menyimpan)
