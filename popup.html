@@ -85,6 +85,26 @@
       outline: 2px solid #A33A1F;
       outline-offset: 2px;
     }
+    .notice {
+      display: none;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      background: #F7F5F0;
+      color: #A33A1F;
+      border: 1px solid #E2DED3;
+      border-radius: 8px;
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+    }
+    .notice.show { display: block; }
+    .meta {
+      margin: 6px 0 0;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: #6B665C;
+    }
+    .meta:empty { display: none; }
     .answer {
       display: none;
       margin-top: 4px;
@@ -117,15 +137,19 @@
   </div>
 
   <label class="toggle">
-    <input id="floatingToggle" type="checkbox" />
-    <span>Tampilkan tombol Ask AI di halaman</span>
+    <input id="imageToggle" type="checkbox" />
+    <span>Sertakan gambar di halaman</span>
   </label>
 
+  <div id="notice" class="notice"></div>
+  <div id="meta" class="meta"></div>
   <div id="answerBox" class="answer"></div>
   <div id="copyRow" class="row" style="display:none;margin-top:8px;">
     <button id="copyBtn" class="secondary" type="button">Salin jawaban</button>
+    <button id="openTabBtn" class="secondary" type="button">Buka di tab</button>
   </div>
 
+  <script src="src/core/image-picker.js"></script>
   <script type="module" src="src/popup.js"></script>
 </body>
 </html>

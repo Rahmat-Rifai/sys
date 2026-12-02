@@ -9,6 +9,8 @@ const optionsJs = readFileSync(new URL("../src/options.js", import.meta.url), "u
 const popupHtml = readFileSync(new URL("../popup.html", import.meta.url), "utf8");
 const popupJs = readFileSync(new URL("../src/popup.js", import.meta.url), "utf8");
 const optionsHtml = readFileSync(new URL("../options.html", import.meta.url), "utf8");
+const answerHtml = readFileSync(new URL("../answer.html", import.meta.url), "utf8");
+const answerJs = readFileSync(new URL("../src/answer.js", import.meta.url), "utf8");
 
 test("manifest tidak memuat helper tombol melayang", () => {
   const js = manifest.content_scripts[0].js;
@@ -126,6 +128,35 @@ test("popup tidak punya tombol Pengaturan", () => {
   assert.doesNotMatch(popupHtml, /Pengaturan/);
   assert.doesNotMatch(popupJs, /optionsBtn/);
   assert.doesNotMatch(popupJs, /openOptionsPage/);
+});
+
+test("popup punya toggle gambar dan mengirim gambar", () => {
+  assert.match(popupHtml, /id="imageToggle"/);
+  assert.match(popupHtml, /Sertakan gambar/);
+  assert.match(popupJs, /includeImages/);
+  assert.match(popupJs, /images/);
+});
+
+test("popup menampilkan peringatan gambar", () => {
+  assert.match(popupHtml, /id="notice"/);
+  assert.match(popupJs, /imageWarning/);
+});
+
+test("popup menyimpan dan memulihkan jawaban terakhir", () => {
+  assert.match(popupJs, /chrome\.storage\.session/);
+  assert.match(popupJs, /studyAssistantLastAnswer/);
+});
+
+test("popup bisa membuka jawaban di tab", () => {
+  assert.match(popupHtml, /id="openTabBtn"/);
+  assert.match(popupJs, /tabs\.create/);
+  assert.match(popupJs, /answer\.html/);
+});
+
+test("halaman jawaban membaca session storage", () => {
+  assert.match(answerHtml, /id="answer"/);
+  assert.match(answerJs, /studyAssistantLastAnswer/);
+  assert.match(answerJs, /chrome\.storage\.session/);
 });
 
 test("background tidak membuka opsi lewat pesan OPEN_OPTIONS", () => {
