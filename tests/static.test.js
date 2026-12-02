@@ -44,7 +44,7 @@ test("content script mengirim teks dan gambar saat diminta", () => {
   assert.match(content, /sendResponse/);
 });
 
-test("options.js memakai mergeConfig agar buttonStyle tidak hilang saat simpan", () => {
+test("options.js memakai mergeConfig saat simpan", () => {
   assert.match(optionsJs, /mergeConfig/);
 });
 
@@ -69,6 +69,11 @@ test("manifest memakai nama dan versi Ask AI - Baca Halaman", () => {
 test("kunci storage config tidak berubah", () => {
   assert.match(optionsJs, /studyAssistantConfig/);
   assert.doesNotMatch(content, /floatingButtonPosition/);
+});
+
+test("opsi tidak punya toggle tombol melayang", () => {
+  assert.doesNotMatch(optionsHtml, /showFloatingButton/);
+  assert.doesNotMatch(optionsJs, /showFloatingButton/);
 });
 
 test("popup memakai nama dan palet baru", () => {
