@@ -30,3 +30,21 @@ test("prompt default menjawab sesingkat mungkin", () => {
   assert.match(DEFAULT_CONFIG.systemPrompt, /cukup jawab A atau B/i);
   assert.equal(normalizeConfig({}).systemPrompt, DEFAULT_CONFIG.systemPrompt);
 });
+
+test("includeImages default mati", () => {
+  assert.equal(DEFAULT_CONFIG.includeImages, false);
+  assert.equal(normalizeConfig({}).includeImages, false);
+});
+
+test("includeImages true dipertahankan dan nilai lain jadi false", () => {
+  assert.equal(normalizeConfig({ includeImages: true }).includeImages, true);
+  assert.equal(normalizeConfig({ includeImages: "true" }).includeImages, false);
+  assert.equal(normalizeConfig({ includeImages: 1 }).includeImages, false);
+});
+
+test("mergeConfig mempertahankan includeImages saat form disimpan", () => {
+  const stored = normalizeConfig({ includeImages: true, apiKey: "lama" });
+  const merged = mergeConfig(stored, { apiKey: "baru" });
+  assert.equal(merged.includeImages, true);
+  assert.equal(merged.apiKey, "baru");
+});

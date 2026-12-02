@@ -7,6 +7,7 @@ export const DEFAULT_CONFIG = Object.freeze({
     "Jawab sesingkat mungkin dan langsung ke inti. Jika pertanyaannya pilihan A atau B, cukup jawab A atau B. Jangan menambahkan penjelasan kecuali diminta.",
   showFloatingButton: true,
   buttonStyle: "visible",
+  includeImages: false,
 });
 
 const VALID_EFFORTS = new Set(["", "low", "medium", "high"]);
@@ -31,6 +32,10 @@ export function normalizeConfig(raw) {
   const buttonStyle = VALID_BUTTON_STYLES.has(rawButtonStyle)
     ? rawButtonStyle
     : DEFAULT_CONFIG.buttonStyle;
+  const includeImages =
+    typeof input.includeImages === "boolean"
+      ? input.includeImages
+      : DEFAULT_CONFIG.includeImages;
 
   return {
     apiBaseUrl,
@@ -40,6 +45,7 @@ export function normalizeConfig(raw) {
     systemPrompt,
     showFloatingButton,
     buttonStyle,
+    includeImages,
   };
 }
 
