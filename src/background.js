@@ -10,14 +10,6 @@ async function loadConfig() {
   return normalizeConfig(stored?.studyAssistantConfig);
 }
 
-async function openOptionsSafely() {
-  try {
-    await chrome.runtime.openOptionsPage();
-  } catch {
-    await chrome.tabs.create({ url: chrome.runtime.getURL("options.html") });
-  }
-}
-
 function isExtensionOriginSender(sender) {
   if (!sender || sender.id !== chrome.runtime.id) {
     return false;
@@ -29,18 +21,6 @@ function isExtensionOriginSender(sender) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message.type !== "string" || sender?.id !== chrome.runtime.id) {
     return false;
-  }
-
-  if (message.type === "OPEN_OPTIONS") {
-    (async () => {
-      try {
-        await openOptionsSafely();
-        sendResponse({ ok: true });
-      } catch (err) {
-        sendResponse({ ok: false, error: err?.message || "Gagal membuka pengaturan." });
-      }
-    })();
-    return true;
   }
 
   if (message.type === "ASK_AI") {

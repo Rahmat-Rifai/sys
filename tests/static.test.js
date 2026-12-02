@@ -22,8 +22,8 @@ test("image-picker dimuat sebelum content.js", () => {
   assert.ok(js.indexOf("src/core/image-picker.js") < js.indexOf("src/content.js"));
 });
 
-test("versi manifest 1.3.1", () => {
-  assert.equal(manifest.version, "1.3.1");
+test("versi manifest 1.3.2", () => {
+  assert.equal(manifest.version, "1.3.2");
 });
 
 test("content.js memakai helper, kunci posisi, label aksesibilitas, dan touch-action", () => {
@@ -100,7 +100,7 @@ test("panel ditutup dengan Escape dan jawaban diumumkan", () => {
 
 test("manifest memakai nama dan versi Ask AI", () => {
   assert.equal(manifest.name, "Ask AI");
-  assert.equal(manifest.version, "1.3.1");
+  assert.equal(manifest.version, "1.3.2");
   assert.equal(manifest.action.default_title, "Ask AI");
   assert.match(manifest.description, /minta penjelasan/);
 });
@@ -184,4 +184,23 @@ test("panel memakai helper pemilihan gambar", () => {
 test("gambar dari header/footer/nav/aside dilewati", () => {
   assert.match(content, /header, footer, nav, aside/);
   assert.match(content, /article, main, \[role='main'\]/);
+});
+
+test("panel tidak punya tombol Setelan di samping tombol tutup", () => {
+  assert.doesNotMatch(content, /settingsBtn/);
+  assert.doesNotMatch(content, /textContent = "Setelan"/);
+  assert.doesNotMatch(content, /OPEN_OPTIONS/);
+  assert.match(content, /actions\.append\(copyBtn, closeBtn\)/);
+});
+
+test("popup tidak punya tombol Pengaturan", () => {
+  assert.doesNotMatch(popupHtml, /optionsBtn/);
+  assert.doesNotMatch(popupHtml, /Pengaturan/);
+  assert.doesNotMatch(popupJs, /optionsBtn/);
+  assert.doesNotMatch(popupJs, /openOptionsPage/);
+});
+
+test("background tidak membuka opsi lewat pesan OPEN_OPTIONS", () => {
+  assert.doesNotMatch(background, /OPEN_OPTIONS/);
+  assert.doesNotMatch(background, /openOptionsPage/);
 });

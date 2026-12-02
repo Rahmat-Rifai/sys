@@ -168,7 +168,7 @@ System prompt tetap sama. Label membantu model menghubungkan pertanyaan
 - Jika `visionModel` kosong atau juga teks-only, gambar tidak dikirim, teks
   tetap dijawab, dan panel menampilkan peringatan.
 - Kunci `studyAssistantConfig` dan `floatingButtonPosition` tidak berubah.
-- Versi manifest naik ke `1.3.1`.
+- Versi manifest naik ke `1.3.2`.
 - Tidak ada permission baru; `host_permissions` http/https sudah cukup untuk
   fetch gambar.
 
@@ -187,7 +187,7 @@ System prompt tetap sama. Label membantu model menghubungkan pertanyaan
 - `src/content.js`: toggle footer, kumpulkan kandidat `<img>`, kirim bersama
   `ASK_AI`, tampilkan peringatan model gambar.
 - `src/options.js`, `options.html`: field `Model gambar (vision)`.
-- `manifest.json`: versi `1.3.1` dan urutan content script.
+- `manifest.json`: versi `1.3.2` dan urutan content script.
 - `tests/config.test.js`, `tests/images.test.js`, `tests/extractor.test.js`,
   `tests/static.test.js`, `tests/image-picker.test.js`, `tests/ask-error.test.js`,
   `tests/vision.test.js`.

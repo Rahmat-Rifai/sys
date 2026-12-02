@@ -2,7 +2,6 @@ import { normalizeConfig, validateConfigForRequest } from "./core/config.js";
 
 const statusEl = document.getElementById("status");
 const askBtn = document.getElementById("askBtn");
-const optionsBtn = document.getElementById("optionsBtn");
 const floatingToggle = document.getElementById("floatingToggle");
 const answerBox = document.getElementById("answerBox");
 const copyRow = document.getElementById("copyRow");
@@ -30,14 +29,6 @@ async function init() {
 floatingToggle.addEventListener("change", async () => {
   currentConfig = { ...currentConfig, showFloatingButton: floatingToggle.checked };
   await chrome.storage.local.set({ studyAssistantConfig: currentConfig });
-});
-
-optionsBtn.addEventListener("click", async () => {
-  try {
-    await chrome.runtime.openOptionsPage();
-  } catch {
-    await chrome.tabs.create({ url: chrome.runtime.getURL("options.html") });
-  }
 });
 
 copyBtn.addEventListener("click", async () => {

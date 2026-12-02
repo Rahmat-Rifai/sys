@@ -526,14 +526,6 @@
       }, 1500);
     });
 
-    const settingsBtn = document.createElement("button");
-    settingsBtn.type = "button";
-    settingsBtn.className = "mini-btn";
-    settingsBtn.textContent = "Setelan";
-    settingsBtn.addEventListener("click", () => {
-      chrome.runtime.sendMessage({ type: "OPEN_OPTIONS" }).catch(() => {});
-    });
-
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
     closeBtn.className = "close-btn";
@@ -543,7 +535,7 @@
       closePanel();
     });
 
-    actions.append(copyBtn, settingsBtn, closeBtn);
+    actions.append(copyBtn, closeBtn);
     header.append(title, actions);
 
     noticeEl = document.createElement("div");
