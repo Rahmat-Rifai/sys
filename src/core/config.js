@@ -2,6 +2,7 @@ export const DEFAULT_CONFIG = Object.freeze({
   apiBaseUrl: "https://galore-crib-folk.ngrok-free.dev/v1",
   apiKey: "",
   model: "coa/deepseek-v4-1-flash-1017",
+  visionModel: "coa/gpt-6-luna",
   reasoningEffort: "",
   systemPrompt:
     "Jawab sesingkat mungkin dan langsung ke inti. Jika pertanyaannya pilihan A atau B, cukup jawab A atau B. Jangan menambahkan penjelasan kecuali diminta.",
@@ -17,9 +18,12 @@ export function normalizeConfig(raw) {
   const input = raw && typeof raw === "object" ? raw : {};
   const rawUrl = input.apiBaseUrl !== undefined ? input.apiBaseUrl : DEFAULT_CONFIG.apiBaseUrl;
   const rawModel = input.model !== undefined ? input.model : DEFAULT_CONFIG.model;
+  const rawVisionModel =
+    input.visionModel !== undefined ? input.visionModel : DEFAULT_CONFIG.visionModel;
   const apiBaseUrl = String(rawUrl ?? "").trim().replace(/\/+$/, "");
   const apiKey = String(input.apiKey ?? "").trim();
   const model = String(rawModel ?? "").trim();
+  const visionModel = String(rawVisionModel ?? "").trim();
   const rawEffort = String(input.reasoningEffort ?? "").trim().toLowerCase();
   const reasoningEffort = VALID_EFFORTS.has(rawEffort) ? rawEffort : "";
   const rawPrompt = String(input.systemPrompt ?? "").trim();
@@ -41,6 +45,7 @@ export function normalizeConfig(raw) {
     apiBaseUrl,
     apiKey,
     model,
+    visionModel,
     reasoningEffort,
     systemPrompt,
     showFloatingButton,

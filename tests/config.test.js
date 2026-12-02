@@ -48,3 +48,18 @@ test("mergeConfig mempertahankan includeImages saat form disimpan", () => {
   assert.equal(merged.includeImages, true);
   assert.equal(merged.apiKey, "baru");
 });
+
+test("visionModel default coa/gpt-6-luna dan bisa diubah", () => {
+  assert.equal(DEFAULT_CONFIG.visionModel, "coa/gpt-6-luna");
+  assert.equal(normalizeConfig({}).visionModel, "coa/gpt-6-luna");
+  assert.equal(
+    normalizeConfig({ visionModel: " coa/gemini-3-8-flash " }).visionModel,
+    "coa/gemini-3-8-flash"
+  );
+});
+
+test("mergeConfig mempertahankan visionModel saat form disimpan", () => {
+  const stored = normalizeConfig({ visionModel: "coa/gemini-3-8-flash" });
+  const merged = mergeConfig(stored, { apiKey: "baru" });
+  assert.equal(merged.visionModel, "coa/gemini-3-8-flash");
+});

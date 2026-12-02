@@ -22,8 +22,8 @@ test("image-picker dimuat sebelum content.js", () => {
   assert.ok(js.indexOf("src/core/image-picker.js") < js.indexOf("src/content.js"));
 });
 
-test("versi manifest 1.3.0", () => {
-  assert.equal(manifest.version, "1.3.0");
+test("versi manifest 1.3.1", () => {
+  assert.equal(manifest.version, "1.3.1");
 });
 
 test("content.js memakai helper, kunci posisi, label aksesibilitas, dan touch-action", () => {
@@ -100,7 +100,7 @@ test("panel ditutup dengan Escape dan jawaban diumumkan", () => {
 
 test("manifest memakai nama dan versi Ask AI", () => {
   assert.equal(manifest.name, "Ask AI");
-  assert.equal(manifest.version, "1.3.0");
+  assert.equal(manifest.version, "1.3.1");
   assert.equal(manifest.action.default_title, "Ask AI");
   assert.match(manifest.description, /minta penjelasan/);
 });
@@ -143,6 +143,24 @@ test("background menyiapkan gambar sebelum memanggil model", () => {
   assert.match(background, /prepared\.images/);
   assert.match(background, /imageCount/);
   assert.match(background, /buildAskError/);
+});
+
+test("background memakai model vision khusus saat mengirim gambar", () => {
+  assert.match(background, /imageRequestPlan/);
+  assert.match(background, /imagePlan\.model/);
+  assert.match(background, /imageWarning/);
+});
+
+test("options menyimpan model gambar vision", () => {
+  assert.match(optionsHtml, /id="visionModel"/);
+  assert.match(optionsHtml, /Model gambar/);
+  assert.match(optionsJs, /visionModelEl/);
+  assert.match(optionsJs, /visionModel/);
+});
+
+test("panel menampilkan peringatan bila model gambar tidak valid", () => {
+  assert.match(content, /imageWarning/);
+  assert.match(content, /notice/);
 });
 
 test("panel punya toggle gambar dan hanya mengumpulkan saat aktif", () => {

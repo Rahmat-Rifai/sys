@@ -2,6 +2,7 @@ import { normalizeConfig } from "./core/config.js";
 import { cleanExtractedText, buildStudyMessages } from "./core/extractor.js";
 import { prepareImages } from "./core/images.js";
 import { buildAskError } from "./core/ask-error.js";
+import { imageRequestPlan } from "./core/vision.js";
 import { askModel } from "./core/api-client.js";
 
 async function loadConfig() {
@@ -45,6 +46,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message.type === "ASK_AI") {
     (async () => {
       let prepared = { images: [], failed: 0 };
+      let imageWarning = "";
       try {
         const config = await loadConfig();
         const cleaned = cleanExtractedText(message.text);
@@ -55,10 +57,12 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           });
           return;
         }
-        prepared =
-          Array.isArray(message.images) && message.images.length > 0
-            ? await prepareImages(message.images)
-            : { images: [], failed: 0 };
+        const requestedImages = Array.isArray(message.images) ? message.images.length : 0;
+        const imagePlan = imageRequestPlan(config, requestedImages);
+        imageWarning = imagePlan.warning;
+        prepared = imagePlan.sendImages
+          ? await prepareImages(message.images)
+          : { images: [], failed: 0 };
         const messages = buildStudyMessages(
           config,
           cleaned,
@@ -66,13 +70,17 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           Boolean(message.isSelection),
           prepared.images
         );
-        const answer = await askModel(config, messages);
+        const answer = await askModel(
+          { ...config, model: imagePlan.model || config.model },
+          messages
+        );
         sendResponse({
           ok: true,
           answer,
           usedSelection: Boolean(message.isSelection),
           imageCount: prepared.images.length,
           imageFailed: prepared.failed,
+          imageWarning,
         });
       } catch (err) {
         const error = buildAskError(err?.message, prepared.images.length);
@@ -81,6 +89,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           error,
           imageCount: prepared.images.length,
           imageFailed: prepared.failed,
+          imageWarning,
         });
       }
     })();

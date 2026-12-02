@@ -39,6 +39,7 @@
   let hostEl = null;
   let triggerBtn = null;
   let panelEl = null;
+  let noticeEl = null;
   let bodyEl = null;
   let metaEl = null;
   let copyBtn = null;
@@ -211,6 +212,13 @@
     } catch {
       return false;
     }
+  }
+
+  function setNotice(text) {
+    if (!noticeEl) return;
+    const message = typeof text === "string" ? text.trim() : "";
+    noticeEl.textContent = message;
+    noticeEl.classList.toggle("show", message.length > 0);
   }
 
   function applyConfig(rawConfig) {
@@ -435,6 +443,13 @@
       .panel.below { bottom:auto; top:calc(100% + 10px); }
       .panel.align-left { right:auto; left:0; }
       .panel.open { display:flex; }
+      .notice {
+        display:none; padding:9px 14px;
+        background:#F7F5F0; color:#A33A1F;
+        border-bottom:1px solid #E2DED3;
+        font-size:12px; line-height:1.5; white-space:pre-wrap;
+      }
+      .notice.show { display:block; }
       .header {
         display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
         padding:10px 12px; background:#FFFDF9; border-bottom:1px solid #E2DED3;
@@ -531,6 +546,10 @@
     actions.append(copyBtn, settingsBtn, closeBtn);
     header.append(title, actions);
 
+    noticeEl = document.createElement("div");
+    noticeEl.className = "notice";
+    noticeEl.setAttribute("role", "status");
+
     bodyEl = document.createElement("div");
     bodyEl.className = "body";
     bodyEl.setAttribute("aria-live", "polite");
@@ -570,7 +589,7 @@
     imageLabelEl.append(imageToggleEl, document.createTextNode("Sertakan gambar"));
 
     footer.append(metaEl, transparentLabel, imageLabelEl, retryBtn);
-    panelEl.append(header, bodyEl, footer);
+    panelEl.append(header, noticeEl, bodyEl, footer);
 
     triggerBtn = document.createElement("button");
     triggerBtn.type = "button";
@@ -612,6 +631,7 @@
     lastAnswer = "";
     updatePanelPlacement();
     panelEl.classList.add("open");
+    setNotice("");
     bodyEl.className = "body";
     const useImages = includeImages;
     bodyEl.textContent = useImages ? "Menyiapkan teks dan gambar..." : "Membaca teks...";
@@ -637,15 +657,19 @@
         lastAnswer = res.answer || "";
         bodyEl.className = "body";
         bodyEl.textContent = lastAnswer;
+        setNotice(res.imageWarning);
         if (useImages) {
-          metaEl.textContent = ABAI_IMAGE_PICKER.buildImageMeta(
-            sourceMeta,
-            candidateCount,
-            res.imageCount,
-            res.imageFailed
-          );
+          metaEl.textContent = res.imageWarning
+            ? `${sourceMeta} (gambar tidak dikirim)`
+            : ABAI_IMAGE_PICKER.buildImageMeta(
+                sourceMeta,
+                candidateCount,
+                res.imageCount,
+                res.imageFailed
+              );
         }
       } else {
+        setNotice(res && res.imageWarning);
         bodyEl.className = "body error";
         bodyEl.textContent = (res && res.error) || "Gagal mendapatkan jawaban dari API.";
       }

@@ -4,6 +4,7 @@ const apiBaseUrlEl = document.getElementById("apiBaseUrl");
 const apiKeyEl = document.getElementById("apiKey");
 const toggleKeyBtn = document.getElementById("toggleKeyBtn");
 const modelEl = document.getElementById("model");
+const visionModelEl = document.getElementById("visionModel");
 const reasoningEffortEl = document.getElementById("reasoningEffort");
 const systemPromptEl = document.getElementById("systemPrompt");
 const showFloatingButtonEl = document.getElementById("showFloatingButton");
@@ -24,6 +25,7 @@ function readFormValues() {
     apiBaseUrl: apiBaseUrlEl.value,
     apiKey: apiKeyEl.value,
     model: modelEl.value,
+    visionModel: visionModelEl.value,
     reasoningEffort: reasoningEffortEl.value,
     systemPrompt: systemPromptEl.value,
     showFloatingButton: showFloatingButtonEl.checked,
@@ -41,6 +43,7 @@ async function load() {
   apiBaseUrlEl.value = cfg.apiBaseUrl;
   apiKeyEl.value = cfg.apiKey;
   modelEl.value = cfg.model;
+  visionModelEl.value = cfg.visionModel;
   reasoningEffortEl.value = cfg.reasoningEffort;
   systemPromptEl.value = cfg.systemPrompt;
   showFloatingButtonEl.checked = cfg.showFloatingButton;

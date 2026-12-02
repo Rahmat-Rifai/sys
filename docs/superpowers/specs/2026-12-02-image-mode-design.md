@@ -132,6 +132,11 @@ System prompt tetap sama. Label membantu model menghubungkan pertanyaan
 ## UI dan penyimpanan
 
 - `DEFAULT_CONFIG.includeImages = false`.
+- `DEFAULT_CONFIG.visionModel = "coa/gpt-6-luna"`. Model ini dipakai otomatis
+  saat `Sertakan gambar` aktif dan model utama tidak mendukung vision.
+- Field `Model gambar (vision)` di Pengaturan menyimpan `visionModel`. Jika
+  field ini kosong atau juga model teks-only, gambar tidak dikirim dan panel
+  menampilkan peringatan; jawaban teks tetap berjalan.
 - `normalizeConfig` memaksa nilai boolean; config lama otomatis false.
 - Toggle di footer panel: `Sertakan gambar`, checkbox aksen rust, sebelah
   `Tombol transparan`.
@@ -156,10 +161,14 @@ System prompt tetap sama. Label membantu model menghubungkan pertanyaan
   "Jika model tidak mendukung gambar, pilih model vision di Pengaturan."
   Kalimat ini sengaja tidak memastikan penyebabnya karena 400/422 juga bisa
   berasal dari payload atau format.
-- Model harus mendukung vision. Extension tidak bisa mendeteksi kemampuan
-  model sebelum request.
+- Extension mengenali model teks-only yang diketahui, termasuk
+  `coa/deepseek-v4-1-flash-1017` dan `coa`. Saat gambar diminta, extension
+  memakai model utama bila sudah vision; jika tidak, memakai `visionModel`.
+  Model tak dikenal dianggap mendukung vision agar perilaku lama tidak berubah.
+- Jika `visionModel` kosong atau juga teks-only, gambar tidak dikirim, teks
+  tetap dijawab, dan panel menampilkan peringatan.
 - Kunci `studyAssistantConfig` dan `floatingButtonPosition` tidak berubah.
-- Versi manifest naik ke `1.3.0`.
+- Versi manifest naik ke `1.3.1`.
 - Tidak ada permission baru; `host_permissions` http/https sudah cukup untuk
   fetch gambar.
 
@@ -170,15 +179,18 @@ System prompt tetap sama. Label membantu model menghubungkan pertanyaan
 - `src/core/image-picker.js` (baru): filter kandidat `<img>` dan meta gambar
   yang bisa diuji tanpa DOM.
 - `src/core/ask-error.js` (baru): pesan error API dan petunjuk vision.
-- `src/core/config.js`: field `includeImages`.
+- `src/core/vision.js`: deteksi model teks-only dan pemilihan model gambar.
+- `src/core/config.js`: field `includeImages` dan `visionModel`.
 - `src/core/extractor.js`: `buildStudyMessages` menerima gambar.
-- `src/background.js`: terima kandidat gambar, panggil `prepareImages`, kirim
-  hasil ke model.
+- `src/background.js`: terima kandidat gambar, pilih model, panggil
+  `prepareImages`, kirim hasil ke model.
 - `src/content.js`: toggle footer, kumpulkan kandidat `<img>`, kirim bersama
-  `ASK_AI`.
-- `manifest.json`: versi `1.3.0` dan urutan content script.
+  `ASK_AI`, tampilkan peringatan model gambar.
+- `src/options.js`, `options.html`: field `Model gambar (vision)`.
+- `manifest.json`: versi `1.3.1` dan urutan content script.
 - `tests/config.test.js`, `tests/images.test.js`, `tests/extractor.test.js`,
-  `tests/static.test.js`, `tests/image-picker.test.js`, `tests/ask-error.test.js`.
+  `tests/static.test.js`, `tests/image-picker.test.js`, `tests/ask-error.test.js`,
+  `tests/vision.test.js`.
 - Desain ini dan rencana implementasi.
 
 ## Verifikasi
@@ -195,6 +207,9 @@ System prompt tetap sama. Label membantu model menghubungkan pertanyaan
 - Test integrasi: `prepareImages` dengan fetch mock menghasilkan dua
   `image_url` di body `buildStudyMessages`, dan guard ukuran diuji sebelum
   fetch/blob/decode.
+- Test model: DeepSeek dikenali teks-only, model vision dipilih otomatis,
+  model tak dikenal tidak diblokir, dan peringatan muncul bila tidak ada model
+  vision yang valid.
 - Verifikasi manual di HP: soal dengan diagram, toggle mati (teks saja), toggle
   hidup (jawaban menyebut isi diagram), `Baca ulang`, dan pindah tab.
 
