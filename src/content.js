@@ -175,20 +175,6 @@
     }
   }
 
-  function createTriggerIcon() {
-    const svgNs = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(svgNs, "svg");
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("width", "22");
-    svg.setAttribute("height", "22");
-    svg.setAttribute("aria-hidden", "true");
-    const path = document.createElementNS(svgNs, "path");
-    path.setAttribute("d", "M12 2.5 14.5 9.5 21.5 12 14.5 14.5 12 21.5 9.5 14.5 2.5 12 9.5 9.5Z");
-    path.setAttribute("fill", "currentColor");
-    svg.appendChild(path);
-    return svg;
-  }
-
   function applyConfig(rawConfig) {
     const cfg = rawConfig && typeof rawConfig === "object" ? rawConfig : {};
     showFloatingButton =
@@ -364,20 +350,24 @@
         right: 14px;
         bottom: calc(18px + env(safe-area-inset-bottom, 0px));
         z-index: 2147483647;
-        font-family: system-ui, -apple-system, sans-serif;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
         direction: ltr;
         text-align: left;
       }
       .wrap { display:flex; flex-direction:column; align-items:flex-end; }
       .trigger {
-        width:46px; height:46px; padding:0;
+        box-sizing:border-box; width:44px; height:44px; padding:0;
         display:inline-flex; align-items:center; justify-content:center;
-        background:#2563EB; color:#FFFFFF; border:2px solid #FFFFFF;
+        background:#1C1B18; color:#FFFFFF;
+        border:1px solid rgba(255,255,255,0.18);
         border-radius:50%;
-        box-shadow:0 4px 14px rgba(15,23,42,0.28); cursor:pointer;
+        box-shadow:0 2px 6px rgba(28,27,24,0.22); cursor:pointer;
         user-select:none; touch-action:none; font-family:inherit;
+        transition:background-color 140ms ease, transform 140ms ease;
       }
+      .trigger:hover { background:#2A2823; }
       .trigger:active { transform:scale(0.97); }
+      .trigger:focus-visible { outline:2px solid #A33A1F; outline-offset:2px; }
       .trigger.hidden { display:none; }
       .trigger.transparent { opacity:0; }
       .panel {
@@ -385,8 +375,8 @@
         box-sizing:border-box;
         display:none; flex-direction:column;
         width:min(360px, calc(100vw - 28px)); max-height:58vh;
-        background:#0F172A; color:#F8FAFC; border:1px solid #334155;
-        border-radius:14px; box-shadow:0 10px 30px rgba(15,23,42,0.45);
+        background:#FFFDF9; color:#1C1B18; border:1px solid #E2DED3;
+        border-radius:12px; box-shadow:0 6px 20px rgba(28,27,24,0.14);
         overflow:hidden;
       }
       .panel.below { bottom:auto; top:calc(100% + 10px); }
@@ -394,37 +384,49 @@
       .panel.open { display:flex; }
       .header {
         display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
-        padding:10px 12px; background:#1E293B; border-bottom:1px solid #334155;
+        padding:10px 12px; background:#FFFDF9; border-bottom:1px solid #E2DED3;
       }
       .title {
         min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-        font-size:13px; font-weight:700; color:#E2E8F0;
+        font-size:13px; font-weight:650; color:#1C1B18; letter-spacing:-0.01em;
       }
-      .header-actions { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+      .header-actions { display:flex; align-items:center; flex-wrap:wrap; gap:4px; }
       .mini-btn {
-        background:#334155; color:#F8FAFC; border:none; border-radius:8px;
-        padding:5px 9px; font-size:12px; cursor:pointer; font-family:inherit;
+        background:transparent; color:#4A463E; border:1px solid transparent; border-radius:6px;
+        padding:5px 8px; font-size:12px; font-weight:500; cursor:pointer; font-family:inherit;
+        transition:background-color 120ms ease, color 120ms ease;
       }
-      .mini-btn:hover { background:#475569; }
+      .mini-btn:hover { background:#F1EEE6; color:#1C1B18; }
+      .mini-btn:focus-visible { outline:2px solid #A33A1F; outline-offset:1px; }
       .close-btn {
-        background:#DC2626; color:#FFFFFF; border:none; border-radius:8px;
-        padding:5px 9px; font-size:12px; font-weight:700; cursor:pointer; font-family:inherit;
+        background:transparent; color:#4A463E; border:1px solid transparent; border-radius:6px;
+        padding:5px 8px; font-size:16px; line-height:1; font-weight:400; cursor:pointer; font-family:inherit;
+        transition:background-color 120ms ease, color 120ms ease;
       }
+      .close-btn:hover { background:#F1EEE6; color:#1C1B18; }
+      .close-btn:focus-visible { outline:2px solid #A33A1F; outline-offset:1px; }
       .body {
-        padding:12px; overflow-y:auto; font-size:13.5px; line-height:1.55;
-        white-space:pre-wrap; word-break:break-word; color:#F1F5F9;
+        padding:12px 14px; overflow-y:auto; font-size:13.5px; line-height:1.6;
+        white-space:pre-wrap; word-break:break-word; color:#1C1B18; background:#FFFDF9;
       }
-      .body.error { color:#FCA5A5; }
+      .body.error { color:#B42318; }
       .footer {
         display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;
-        padding:8px 12px; background:#1E293B; border-top:1px solid #334155;
-        font-size:11.5px; color:#94A3B8;
+        padding:8px 12px; background:#F7F5F0; border-top:1px solid #E2DED3;
+        font-size:11.5px; color:#6B665C;
       }
+      .footer .mini-btn { border-color:#8A8377; background:#FFFDF9; padding:4px 8px; }
+      .footer .mini-btn:hover { background:#F1EEE6; }
       .mini-toggle {
         display:inline-flex; align-items:center; gap:5px;
-        font-size:11.5px; color:#CBD5E1; cursor:pointer; user-select:none;
+        font-size:11.5px; color:#4A463E; cursor:pointer; user-select:none;
       }
-      .mini-toggle input { margin:0; width:13px; height:13px; accent-color:#2563EB; }
+      .mini-toggle input { margin:0; width:13px; height:13px; accent-color:#A33A1F; }
+      .mini-toggle input:focus-visible { outline:2px solid #A33A1F; outline-offset:1px; }
+      @media (prefers-reduced-motion: reduce) {
+        .trigger, .mini-btn, .close-btn { transition:none; }
+        .trigger:active { transform:none; }
+      }
     `;
 
     const wrap = document.createElement("div");
@@ -437,7 +439,7 @@
     header.className = "header";
     const title = document.createElement("span");
     title.className = "title";
-    title.textContent = "Asisten Belajar AI";
+    title.textContent = "Ask AI";
 
     const actions = document.createElement("div");
     actions.className = "header-actions";
@@ -469,7 +471,7 @@
     closeBtn.textContent = "×";
     closeBtn.setAttribute("aria-label", "Tutup jawaban");
     closeBtn.addEventListener("click", () => {
-      panelEl.classList.remove("open");
+      closePanel();
     });
 
     actions.append(copyBtn, settingsBtn, closeBtn);
@@ -477,6 +479,7 @@
 
     bodyEl = document.createElement("div");
     bodyEl.className = "body";
+    bodyEl.setAttribute("aria-live", "polite");
 
     const footer = document.createElement("div");
     footer.className = "footer";
@@ -486,7 +489,7 @@
     const retryBtn = document.createElement("button");
     retryBtn.type = "button";
     retryBtn.className = "mini-btn";
-    retryBtn.textContent = "Baca Ulang";
+    retryBtn.textContent = "Baca ulang";
     retryBtn.addEventListener("click", () => runStudyQuery());
 
     transparentToggleEl = document.createElement("input");
@@ -506,9 +509,7 @@
     triggerBtn = document.createElement("button");
     triggerBtn.type = "button";
     triggerBtn.className = "trigger";
-    triggerBtn.setAttribute("aria-label", "Tanya AI");
-    triggerBtn.title = "Tanya AI";
-    triggerBtn.appendChild(createTriggerIcon());
+    triggerBtn.setAttribute("aria-label", "Ask AI");
     attachDragHandlers();
     triggerBtn.addEventListener("click", () => {
       if (suppressClick) {
@@ -534,6 +535,10 @@
     }
   }
 
+  function closePanel() {
+    if (panelEl) panelEl.classList.remove("open");
+  }
+
   async function runStudyQuery() {
     ensureUi();
     if (!panelEl || inFlight) return;
@@ -542,7 +547,7 @@
     updatePanelPlacement();
     panelEl.classList.add("open");
     bodyEl.className = "body";
-    bodyEl.textContent = "Membaca teks & meminta penjelasan dari AI...";
+    bodyEl.textContent = "Membaca teks...";
 
     const payload = extractPagePayload();
     metaEl.textContent = payload.isSelection ? "Sumber: Teks terpilih" : "Sumber: Halaman web";
@@ -585,6 +590,13 @@
   });
 
   window.addEventListener("blur", cancelDrag);
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && panelEl && panelEl.classList.contains("open")) {
+      closePanel();
+      if (triggerBtn) triggerBtn.focus({ preventScroll: true });
+    }
+  });
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return;

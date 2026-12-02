@@ -63,3 +63,27 @@ test("drag yang dibatalkan menyimpan posisi dan listener blur tidak menumpuk", (
 test("options.js menangani gagal baca/tulis config saat Simpan", () => {
   assert.match(optionsJs, /Gagal menyimpan pengaturan/);
 });
+
+test("tombol melayang polos tanpa teks atau ikon", () => {
+  assert.match(content, /triggerBtn\.setAttribute\("aria-label", "Ask AI"\)/);
+  assert.doesNotMatch(content, /triggerBtn\.title/);
+  assert.doesNotMatch(content, /createTriggerIcon/);
+  assert.doesNotMatch(content, /triggerBtn\.textContent\s*=/);
+  assert.doesNotMatch(content, /M12 2\.5/);
+});
+
+test("panel memakai palet paper-ink dan focus ring", () => {
+  for (const color of ["#F7F5F0", "#FFFDF9", "#1C1B18", "#A33A1F", "#6B665C", "#8A8377"]) {
+    assert.ok(content.includes(color));
+  }
+  for (const old of ["#0F172A", "#2563EB", "#1E293B", "#334155"]) {
+    assert.ok(!content.includes(old));
+  }
+  assert.match(content, /focus-visible/);
+});
+
+test("panel ditutup dengan Escape dan jawaban diumumkan", () => {
+  assert.match(content, /event\.key === "Escape"/);
+  assert.match(content, /aria-live/);
+  assert.equal(content.match(/document\.addEventListener\("keydown"/g).length, 1);
+});
