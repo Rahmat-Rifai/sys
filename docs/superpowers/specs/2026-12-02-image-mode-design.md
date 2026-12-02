@@ -51,11 +51,12 @@ Content script mengumpulkan kandidat dari `document.querySelectorAll("img")`
 dengan aturan:
 
 - URL harus `http:`, `https:`, atau `data:image/`.
-- Host privat dan lokal ditolak: `localhost`/`*.localhost`, host tanpa titik,
-  IPv4 loopback/privat/CGNAT/link-local/reserved, IPv6 loopback/ULA/link-local,
-  dan IPv4-mapped privat. Hostname dinormalisasi lebih dulu (huruf kecil,
-  trailing dot dibuang).
-- Nama host yang memuat IPv4 privat (mis. `127.0.0.1.nip.io`) ikut ditolak.
+- Host privat dan lokal ditolak: `localhost`/`*.localhost`, `*.local`,
+  `*.internal`, `*.home.arpa`, host tanpa titik, IPv4 loopback/privat/CGNAT/
+  link-local/reserved, IPv6 loopback/ULA/link-local, dan IPv4-mapped privat.
+  Hostname dinormalisasi lebih dulu (huruf kecil, trailing dot dibuang).
+- Nama host yang memuat IPv4 privat dalam bentuk titik atau strip (mis.
+  `127.0.0.1.nip.io`, `127-0-0-1.nip.io`) ikut ditolak.
 - `naturalWidth >= 100`, `naturalHeight >= 100`, dan luas minimal 20.000 px.
 - Tidak tersembunyi (`display:none`, `visibility:hidden`, `hidden`,
   `aria-hidden="true"`).

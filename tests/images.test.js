@@ -273,7 +273,11 @@ test("selectCandidates menolak host privat dan IPv6 lokal yang disamarkan", () =
     "http://foo.localhost/a.png",
     "http://localhost./a.png",
     "http://127.0.0.1.nip.io/a.png",
+    "http://127-0-0-1.nip.io/a.png",
     "http://192.168.1.1.nip.io/a.png",
+    "http://192-168-1-1.nip.io/a.png",
+    "http://printer.internal/a.png",
+    "http://router.home.arpa/a.png",
     "http://169.254.169.254/a.png",
     "http://100.64.0.1/a.png",
     "http://0.0.0.0/a.png",
@@ -291,8 +295,9 @@ test("selectCandidates tetap menerima host publik", () => {
     { ...base, url: "https://contoh.test/a.png" },
     { ...base, url: "http://[2001:4860:4860::8888]/a.png" },
     { ...base, url: "https://1.2.3.4.example.com/a.png" },
+    { ...base, url: "https://1-2-3-4.example.com/a.png" },
   ]);
-  assert.equal(result.length, 3);
+  assert.equal(result.length, 4);
 });
 
 test("prepareImages meminta fetch menolak redirect", async () => {

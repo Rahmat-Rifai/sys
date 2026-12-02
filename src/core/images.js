@@ -130,6 +130,14 @@ function isPrivateIpv6(nums) {
 
 function hasPrivateIpv4Labels(host) {
   const labels = host.split(".");
+  for (const label of labels) {
+    if (/^\d{1,3}(?:-\d{1,3}){3}$/.test(label)) {
+      const nums = label.split("-").map(Number);
+      if (nums.every((n) => n >= 0 && n <= 255) && isPrivateIpv4(nums)) {
+        return true;
+      }
+    }
+  }
   for (let i = 0; i <= labels.length - 4; i += 1) {
     const candidate = labels.slice(i, i + 4);
     if (candidate.every((label) => /^\d{1,3}$/.test(label))) {
@@ -147,7 +155,13 @@ function isPrivateHost(hostname) {
   if (!host) {
     return false;
   }
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal") ||
+    host.endsWith(".home.arpa")
+  ) {
     return true;
   }
   if (host.startsWith("[") || host.includes(":")) {
