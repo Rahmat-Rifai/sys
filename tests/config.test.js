@@ -2,6 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_CONFIG, mergeConfig, normalizeConfig } from "../src/core/config.js";
 
+test("apiBaseUrl default kosong agar user mengisi endpoint sendiri", () => {
+  assert.equal(DEFAULT_CONFIG.apiBaseUrl, "");
+  assert.equal(normalizeConfig({}).apiBaseUrl, "");
+});
+
 test("buttonStyle default terlihat", () => {
   assert.equal(DEFAULT_CONFIG.buttonStyle, "visible");
   assert.equal(normalizeConfig({}).buttonStyle, "visible");

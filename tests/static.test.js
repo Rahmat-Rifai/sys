@@ -22,8 +22,8 @@ test("image-picker dimuat sebelum content.js", () => {
   assert.ok(js.indexOf("src/core/image-picker.js") < js.indexOf("src/content.js"));
 });
 
-test("versi manifest 1.3.3", () => {
-  assert.equal(manifest.version, "1.3.3");
+test("versi manifest 1.3.4", () => {
+  assert.equal(manifest.version, "1.3.4");
 });
 
 test("content.js memakai helper, kunci posisi, label aksesibilitas, dan touch-action", () => {
@@ -98,10 +98,10 @@ test("panel ditutup dengan Escape dan jawaban diumumkan", () => {
   assert.equal(content.match(/document\.addEventListener\("keydown"/g).length, 1);
 });
 
-test("manifest memakai nama dan versi Ask AI", () => {
-  assert.equal(manifest.name, "Ask AI");
-  assert.equal(manifest.version, "1.3.3");
-  assert.equal(manifest.action.default_title, "Ask AI");
+test("manifest memakai nama dan versi Ask AI - Baca Halaman", () => {
+  assert.equal(manifest.name, "Ask AI - Baca Halaman");
+  assert.equal(manifest.version, "1.3.4");
+  assert.equal(manifest.action.default_title, "Ask AI - Baca Halaman");
   assert.match(manifest.description, /minta penjelasan/);
 });
 

@@ -2,12 +2,13 @@
 
 Ekstensi browser untuk membantu menjawab soal, termasuk soal bergambar.
 
-Dua build dari kode yang sama: `asisten-belajar-ai.zip` (nama tampilan Ask AI) dan `asisten-belajar-ai-sys.zip` (nama tampilan Sys).
+Dua build dari kode yang sama: `asisten-belajar-ai.zip` (nama tampilan Ask AI - Baca Halaman) dan `asisten-belajar-ai-sys.zip` (nama tampilan Sys).
 
 ## Fitur
 
 - Membaca teks halaman atau teks yang dipilih.
 - Mode gambar: mengirim maksimal 4 gambar dari konten utama halaman.
+- API Base URL default kosong; isi endpoint sendiri di Setelan.
 - Model teks default `coa/deepseek-v4-1-flash-1017`; model gambar default `coa/gpt-6-luna`.
 - Panel ringkas, tombol bisa digeser, mode transparan, dan sembunyikan total.
 - API key disimpan lokal di browser.

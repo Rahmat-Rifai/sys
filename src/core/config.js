@@ -1,5 +1,5 @@
 export const DEFAULT_CONFIG = Object.freeze({
-  apiBaseUrl: "https://galore-crib-folk.ngrok-free.dev/v1",
+  apiBaseUrl: "",
   apiKey: "",
   model: "coa/deepseek-v4-1-flash-1017",
   visionModel: "coa/gpt-6-luna",
