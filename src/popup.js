@@ -23,7 +23,7 @@ async function init() {
   } else {
     statusEl.className = "status ok";
     const effortNote = currentConfig.reasoningEffort ? ` (${currentConfig.reasoningEffort})` : "";
-    statusEl.textContent = `Siap — Model: ${currentConfig.model}${effortNote}`;
+    statusEl.textContent = `Siap. Model: ${currentConfig.model}${effortNote}`;
   }
 }
 
@@ -60,7 +60,7 @@ copyBtn.addEventListener("click", async () => {
   }
   copyBtn.textContent = ok ? "Tersalin!" : "Gagal menyalin";
   setTimeout(() => {
-    copyBtn.textContent = "Salin Jawaban";
+    copyBtn.textContent = "Salin jawaban";
   }, 1500);
 });
 

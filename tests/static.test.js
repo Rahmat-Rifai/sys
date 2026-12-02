@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
 const content = readFileSync(new URL("../src/content.js", import.meta.url), "utf8");
 const optionsJs = readFileSync(new URL("../src/options.js", import.meta.url), "utf8");
+const popupHtml = readFileSync(new URL("../popup.html", import.meta.url), "utf8");
+const popupJs = readFileSync(new URL("../src/popup.js", import.meta.url), "utf8");
 
 test("floating-button dimuat sebelum content.js", () => {
   const js = manifest.content_scripts[0].js;
@@ -12,8 +14,8 @@ test("floating-button dimuat sebelum content.js", () => {
   assert.ok(js.indexOf("src/core/floating-button.js") < js.indexOf("src/content.js"));
 });
 
-test("versi manifest 1.1.0", () => {
-  assert.equal(manifest.version, "1.1.0");
+test("versi manifest 1.2.0", () => {
+  assert.equal(manifest.version, "1.2.0");
 });
 
 test("content.js memakai helper, kunci posisi, label aksesibilitas, dan touch-action", () => {
@@ -86,4 +88,30 @@ test("panel ditutup dengan Escape dan jawaban diumumkan", () => {
   assert.match(content, /event\.key === "Escape"/);
   assert.match(content, /aria-live/);
   assert.equal(content.match(/document\.addEventListener\("keydown"/g).length, 1);
+});
+
+test("manifest memakai nama dan versi Ask AI", () => {
+  assert.equal(manifest.name, "Ask AI");
+  assert.equal(manifest.version, "1.2.0");
+  assert.equal(manifest.action.default_title, "Ask AI");
+  assert.match(manifest.description, /minta penjelasan/);
+});
+
+test("kunci storage tidak berubah", () => {
+  assert.match(content, /studyAssistantConfig/);
+  assert.match(content, /floatingButtonPosition/);
+  assert.match(optionsJs, /studyAssistantConfig/);
+});
+
+test("popup memakai nama dan palet baru", () => {
+  assert.match(popupHtml, /Ask AI/);
+  assert.doesNotMatch(popupHtml, /Asisten Belajar AI/);
+  assert.ok(popupHtml.includes("#F7F5F0"));
+  assert.ok(!popupHtml.includes("#0F172A"));
+  assert.ok(!popupHtml.includes("#2563EB"));
+});
+
+test("popup.js tidak memakai em dash", () => {
+  assert.ok(!popupJs.includes("—"));
+  assert.match(popupJs, /Siap\. Model:/);
 });

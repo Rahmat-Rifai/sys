@@ -3,89 +3,128 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Asisten Belajar AI</title>
+  <title>Ask AI</title>
   <style>
+    :root {
+      color-scheme: light;
+    }
     body {
       margin: 0;
-      padding: 14px;
-      width: 340px;
+      padding: 16px;
+      width: 320px;
       max-width: 100vw;
       box-sizing: border-box;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0F172A;
-      color: #F8FAFC;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #F7F5F0;
+      color: #1C1B18;
     }
-    h1 { margin: 0 0 4px; font-size: 16px; }
-    .sub { margin: 0 0 12px; font-size: 12px; color: #94A3B8; }
+    h1 {
+      margin: 0 0 4px;
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 0 0 12px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: #6B665C;
+    }
     .status {
-      font-size: 12px;
-      padding: 8px 10px;
-      border-radius: 8px;
-      margin-bottom: 10px;
-      background: #1E293B;
-      border: 1px solid #334155;
+      font-size: 12.5px;
+      line-height: 1.4;
+      margin-bottom: 12px;
+      color: #6B665C;
     }
-    .status.ok { color: #86EFAC; border-color: #166534; }
-    .status.warn { color: #FCA5A5; border-color: #991B1B; }
+    .status.ok { color: #2F6B4F; }
+    .status.warn { color: #B42318; }
     .row { display: flex; gap: 8px; margin-bottom: 10px; }
     button {
       flex: 1;
       padding: 9px 12px;
-      border: none;
-      border-radius: 9px;
+      border-radius: 8px;
+      font-family: inherit;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease;
     }
-    .primary { background: #2563EB; color: #FFFFFF; }
-    .primary:disabled { opacity: 0.6; cursor: wait; }
-    .secondary { background: #334155; color: #F8FAFC; }
+    button:focus-visible {
+      outline: 2px solid #A33A1F;
+      outline-offset: 2px;
+    }
+    .primary {
+      background: #1C1B18;
+      color: #FFFFFF;
+      border: 1px solid #1C1B18;
+    }
+    .primary:hover { background: #2A2823; }
+    .primary:disabled { opacity: 0.55; cursor: wait; }
+    .secondary {
+      background: transparent;
+      color: #1C1B18;
+      border: 1px solid #8A8377;
+    }
+    .secondary:hover { background: #F1EEE6; }
     label.toggle {
       display: flex;
       align-items: center;
       gap: 8px;
       font-size: 12.5px;
-      color: #CBD5E1;
-      margin-bottom: 10px;
+      color: #1C1B18;
+      margin-bottom: 12px;
       cursor: pointer;
+    }
+    label.toggle input {
+      margin: 0;
+      width: 14px;
+      height: 14px;
+      accent-color: #A33A1F;
+    }
+    label.toggle input:focus-visible {
+      outline: 2px solid #A33A1F;
+      outline-offset: 2px;
     }
     .answer {
       display: none;
-      margin-top: 8px;
-      padding: 10px;
+      margin-top: 4px;
+      padding: 10px 12px;
       max-height: 260px;
       overflow-y: auto;
-      background: #1E293B;
-      border: 1px solid #334155;
-      border-radius: 10px;
+      background: #FFFDF9;
+      border: 1px solid #E2DED3;
+      border-radius: 12px;
       font-size: 13px;
-      line-height: 1.5;
+      line-height: 1.6;
       white-space: pre-wrap;
       word-break: break-word;
     }
     .answer.visible { display: block; }
-    .answer.error { color: #FCA5A5; }
+    .answer.error { color: #B42318; }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+    }
   </style>
 </head>
 <body>
-  <h1>Asisten Belajar AI</h1>
-  <p class="sub">Baca teks halaman atau teks yang diblok lalu tampilkan penjelasannya.</p>
+  <h1>Ask AI</h1>
+  <p class="sub">Baca halaman atau teks yang diblok, lalu minta penjelasan.</p>
 
   <div id="status" class="status">Memeriksa pengaturan API...</div>
 
   <div class="row">
-    <button id="askBtn" class="primary" type="button">Baca &amp; Jelaskan</button>
-    <button id="optionsBtn" class="secondary" type="button">Pengaturan API</button>
+    <button id="askBtn" class="primary" type="button">Baca &amp; jelaskan</button>
+    <button id="optionsBtn" class="secondary" type="button">Pengaturan</button>
   </div>
 
   <label class="toggle">
     <input id="floatingToggle" type="checkbox" />
-    <span>Tampilkan tombol "Tanya AI" di halaman</span>
+    <span>Tampilkan tombol Ask AI di halaman</span>
   </label>
 
   <div id="answerBox" class="answer"></div>
   <div id="copyRow" class="row" style="display:none;margin-top:8px;">
-    <button id="copyBtn" class="secondary" type="button">Salin Jawaban</button>
+    <button id="copyBtn" class="secondary" type="button">Salin jawaban</button>
   </div>
 
   <script type="module" src="src/popup.js"></script>
