@@ -7,6 +7,7 @@ const content = readFileSync(new URL("../src/content.js", import.meta.url), "utf
 const optionsJs = readFileSync(new URL("../src/options.js", import.meta.url), "utf8");
 const popupHtml = readFileSync(new URL("../popup.html", import.meta.url), "utf8");
 const popupJs = readFileSync(new URL("../src/popup.js", import.meta.url), "utf8");
+const optionsHtml = readFileSync(new URL("../options.html", import.meta.url), "utf8");
 
 test("floating-button dimuat sebelum content.js", () => {
   const js = manifest.content_scripts[0].js;
@@ -114,4 +115,18 @@ test("popup memakai nama dan palet baru", () => {
 test("popup.js tidak memakai em dash", () => {
   assert.ok(!popupJs.includes("—"));
   assert.match(popupJs, /Siap\. Model:/);
+});
+
+test("options memakai nama dan struktur baru", () => {
+  assert.match(optionsHtml, /Ask AI/);
+  assert.doesNotMatch(optionsHtml, /Asisten Belajar AI/);
+  assert.match(optionsHtml, /Koneksi API/);
+  assert.match(optionsHtml, /Perilaku/);
+  assert.ok(optionsHtml.includes("#F7F5F0"));
+  assert.ok(!optionsHtml.includes("#0F172A"));
+  assert.ok(!optionsHtml.includes("#2563EB"));
+});
+
+test("teks options tidak memakai em dash", () => {
+  assert.ok(!optionsJs.includes("—"));
 });

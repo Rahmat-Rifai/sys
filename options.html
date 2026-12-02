@@ -3,95 +3,167 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Pengaturan — Asisten Belajar AI</title>
+  <title>Pengaturan Ask AI</title>
   <style>
+    :root {
+      color-scheme: light;
+    }
     body {
       margin: 0;
-      padding: 20px 16px 40px;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #0F172A;
-      color: #F8FAFC;
+      padding: 24px 16px 48px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #F7F5F0;
+      color: #1C1B18;
     }
     .container {
       max-width: 560px;
       margin: 0 auto;
     }
-    h1 { margin: 0 0 6px; font-size: 22px; }
-    .sub { margin: 0 0 18px; font-size: 13.5px; color: #94A3B8; line-height: 1.5; }
-    .card {
-      background: #1E293B;
-      border: 1px solid #334155;
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 16px;
+    h1 {
+      margin: 0 0 6px;
+      font-size: 21px;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 0 0 8px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #6B665C;
+    }
+    section {
+      padding-top: 18px;
+      margin-top: 18px;
+      border-top: 1px solid #E2DED3;
+    }
+    h2 {
+      margin: 0 0 4px;
+      font-size: 13px;
+      font-weight: 650;
+      color: #1C1B18;
     }
     label {
       display: block;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       margin: 12px 0 6px;
-      color: #E2E8F0;
+      color: #1C1B18;
     }
-    label:first-child { margin-top: 0; }
+    label:first-of-type { margin-top: 12px; }
     input[type="text"], input[type="url"], input[type="password"], select, textarea {
       width: 100%;
       box-sizing: border-box;
       padding: 10px 12px;
-      border-radius: 9px;
-      border: 1px solid #475569;
-      background: #0F172A;
-      color: #F8FAFC;
+      border-radius: 8px;
+      border: 1px solid #8A8377;
+      background: #FFFFFF;
+      color: #1C1B18;
       font-size: 14px;
       font-family: inherit;
     }
-    textarea { min-height: 92px; resize: vertical; }
+    input:focus-visible, select:focus-visible, textarea:focus-visible {
+      outline: 2px solid #A33A1F;
+      outline-offset: 1px;
+      border-color: #A33A1F;
+    }
+    textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
     .key-row { display: flex; gap: 8px; }
     .key-row input { flex: 1; }
-    .hint { font-size: 12px; color: #94A3B8; margin-top: 4px; }
+    .hint {
+      font-size: 12px;
+      line-height: 1.5;
+      color: #6B665C;
+      margin-top: 5px;
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+    }
     .toggle-row {
       display: flex;
       align-items: center;
       gap: 10px;
       margin-top: 14px;
-      font-size: 14px;
+      font-size: 13px;
+      font-weight: 400;
       cursor: pointer;
+      color: #1C1B18;
+    }
+    .toggle-row input {
+      margin: 0;
+      width: 15px;
+      height: 15px;
+      accent-color: #A33A1F;
+    }
+    .toggle-row input:focus-visible {
+      outline: 2px solid #A33A1F;
+      outline-offset: 2px;
     }
     .actions {
       display: flex;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 16px;
+      align-items: center;
+      gap: 8px;
+      margin-top: 18px;
     }
     button {
-      padding: 10px 14px;
-      border: none;
-      border-radius: 10px;
-      font-size: 13.5px;
+      padding: 9px 14px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
+      transition: background-color 120ms ease, border-color 120ms ease;
     }
-    .primary { background: #2563EB; color: #FFFFFF; }
-    .secondary { background: #334155; color: #F8FAFC; }
+    button:focus-visible {
+      outline: 2px solid #A33A1F;
+      outline-offset: 2px;
+    }
+    .primary {
+      background: #1C1B18;
+      color: #FFFFFF;
+      border: 1px solid #1C1B18;
+    }
+    .primary:hover { background: #2A2823; }
+    .primary:disabled { opacity: 0.55; cursor: wait; }
+    .secondary {
+      background: transparent;
+      color: #1C1B18;
+      border: 1px solid #8A8377;
+    }
+    .secondary:hover { background: #F1EEE6; }
+    .tertiary {
+      background: transparent;
+      color: #6B665C;
+      border: 1px solid transparent;
+      padding-left: 8px;
+      padding-right: 8px;
+    }
+    .tertiary:hover { color: #1C1B18; background: #F1EEE6; }
     .feedback {
-      margin-top: 12px;
-      padding: 10px 12px;
-      border-radius: 9px;
-      font-size: 13px;
       display: none;
+      margin-top: 14px;
+      padding: 8px 0 8px 10px;
+      border-left: 2px solid transparent;
+      font-size: 13px;
+      line-height: 1.5;
       white-space: pre-wrap;
     }
-    .feedback.ok { display: block; background: #052E16; border: 1px solid #166534; color: #86EFAC; }
-    .feedback.err { display: block; background: #450A0A; border: 1px solid #991B1B; color: #FCA5A5; }
+    .feedback.ok { display: block; border-left-color: #2F6B4F; color: #2F6B4F; }
+    .feedback.err { display: block; border-left-color: #A33A1F; color: #B42318; }
+    @media (prefers-reduced-motion: reduce) {
+      button { transition: none; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
-    <h1>Pengaturan Asisten Belajar AI</h1>
-    <p class="sub">
-      Masukkan endpoint OpenAI-compatible (misal dari router Muse AI / OpenRouter / Gemini OpenAI endpoint), API key, dan nama model kamu. Semua data disimpan lokal hanya di browser ini.
-    </p>
+    <h1>Ask AI</h1>
+    <p class="sub">Baca halaman atau teks yang diblok, lalu minta penjelasan dari AI. Semua data disimpan lokal di browser ini.</p>
 
-    <div class="card">
+    <section>
+      <h2>Koneksi API</h2>
+
       <label for="apiBaseUrl">API Base URL</label>
       <input id="apiBaseUrl" type="url" placeholder="https://router-kamu.example/v1" autocomplete="off" />
       <div class="hint">Boleh berakhir dengan <code>/v1</code> atau langsung <code>/v1/chat/completions</code>.</div>
@@ -112,25 +184,27 @@
         <option value="medium">medium</option>
         <option value="high">high</option>
       </select>
-    </div>
+    </section>
 
-    <div class="card">
+    <section>
+      <h2>Perilaku</h2>
+
       <label for="systemPrompt">Instruksi / Prompt Belajar</label>
       <textarea id="systemPrompt"></textarea>
 
       <label class="toggle-row">
         <input id="showFloatingButton" type="checkbox" />
-        <span>Tampilkan tombol "Tanya AI" di pojok kanan bawah halaman</span>
+        <span>Tampilkan tombol Ask AI di pojok kanan bawah halaman</span>
       </label>
 
       <div class="actions">
-        <button id="saveBtn" class="primary" type="button">Simpan Pengaturan</button>
-        <button id="testBtn" class="secondary" type="button">Tes Koneksi API</button>
-        <button id="resetPromptBtn" class="secondary" type="button">Reset Prompt</button>
+        <button id="saveBtn" class="primary" type="button">Simpan</button>
+        <button id="testBtn" class="secondary" type="button">Tes koneksi</button>
+        <button id="resetPromptBtn" class="tertiary" type="button">Reset prompt</button>
       </div>
 
       <div id="feedback" class="feedback"></div>
-    </div>
+    </section>
   </div>
 
   <script type="module" src="src/options.js"></script>

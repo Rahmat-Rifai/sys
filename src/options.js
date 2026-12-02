@@ -54,7 +54,7 @@ toggleKeyBtn.addEventListener("click", () => {
 
 resetPromptBtn.addEventListener("click", () => {
   systemPromptEl.value = DEFAULT_CONFIG.systemPrompt;
-  showFeedback("Prompt dikembalikan ke default (klik Simpan Pengaturan untuk menyimpan).");
+  showFeedback("Prompt dikembalikan ke default. Klik Simpan untuk menyimpan.");
 });
 
 saveBtn.addEventListener("click", async () => {
