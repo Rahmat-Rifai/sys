@@ -25,7 +25,7 @@ Dua build dari kode yang sama: `asisten-belajar-ai.zip` (nama tampilan Ask AI - 
 
 - `Nama Model`: model untuk teks.
 - `Model gambar (vision)`: model untuk gambar. Dipakai otomatis saat mode gambar aktif dan model teks tidak mendukung gambar.
-- `Sertakan gambar`: ada di popup, default mati.
+- `Sertakan gambar di halaman`: ada di popup, default mati.
 
 ## Tes
 

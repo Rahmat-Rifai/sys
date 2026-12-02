@@ -20,15 +20,20 @@ async function copyAnswer() {
     await navigator.clipboard.writeText(answerText);
     ok = true;
   } catch {
+    const ta = document.createElement("textarea");
+    ta.value = answerText;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    ta.style.top = "0";
+    document.body.appendChild(ta);
     try {
-      const ta = document.createElement("textarea");
-      ta.value = answerText;
-      document.body.appendChild(ta);
       ta.select();
       ok = document.execCommand("copy");
-      ta.remove();
     } catch {
       ok = false;
+    } finally {
+      ta.remove();
     }
   }
   copyBtn.textContent = ok ? "Tersalin!" : "Gagal menyalin";

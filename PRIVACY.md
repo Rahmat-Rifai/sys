@@ -8,7 +8,7 @@ Ask AI - Baca Halaman membaca halaman atas permintaan pengguna dan mengirim teks
 
 - Teks halaman atau teks yang dipilih.
 - Judul halaman.
-- Maksimal 4 gambar dari halaman jika "Sertakan gambar" aktif.
+- Maksimal 4 gambar dari halaman jika "Sertakan gambar di halaman" aktif.
 - Alamat API, nama model, dan API key yang disimpan di Setelan.
 
 ## Cara penggunaan

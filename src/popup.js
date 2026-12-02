@@ -1,4 +1,4 @@
-import { normalizeConfig, validateConfigForRequest } from "./core/config.js";
+import { mergeConfig, normalizeConfig, validateConfigForRequest } from "./core/config.js";
 
 const LAST_ANSWER_KEY = "studyAssistantLastAnswer";
 
@@ -14,6 +14,10 @@ const openTabBtn = document.getElementById("openTabBtn");
 
 let currentConfig = normalizeConfig({});
 let lastAnswer = "";
+let initialized = false;
+
+imageToggle.disabled = true;
+askBtn.disabled = true;
 
 function setNotice(text) {
   const message = typeof text === "string" ? text.trim() : "";
@@ -25,10 +29,23 @@ function setMeta(text) {
   metaEl.textContent = typeof text === "string" ? text : "";
 }
 
-async function saveLastAnswer(answer, meta, notice) {
+function answerScope(tab) {
+  return {
+    tabId: tab && Number.isInteger(tab.id) ? tab.id : null,
+    pageUrl: typeof tab?.url === "string" ? tab.url : "",
+  };
+}
+
+async function saveLastAnswer(answer, meta, notice, tab) {
   try {
     await chrome.storage.session.set({
-      [LAST_ANSWER_KEY]: { answer, meta, notice },
+      [LAST_ANSWER_KEY]: {
+        answer,
+        meta,
+        notice,
+        ...answerScope(tab),
+        savedAt: Date.now(),
+      },
     });
   } catch {
     // Jawaban tetap tampil di popup walau session storage tidak tersedia.
@@ -40,6 +57,21 @@ async function restoreLastAnswer() {
     const stored = await chrome.storage.session.get(LAST_ANSWER_KEY);
     const saved = stored?.[LAST_ANSWER_KEY];
     if (!saved || typeof saved.answer !== "string" || saved.answer.length === 0) return;
+    if (Number.isInteger(saved.tabId)) {
+      let tab;
+      try {
+        [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+      } catch {
+        return;
+      }
+      if (!tab || tab.id !== saved.tabId) return;
+      const samePage =
+        typeof saved.pageUrl !== "string" ||
+        saved.pageUrl.length === 0 ||
+        !tab.url ||
+        tab.url === saved.pageUrl;
+      if (!samePage) return;
+    }
     lastAnswer = saved.answer;
     answerBox.className = "answer visible";
     answerBox.textContent = lastAnswer;
@@ -52,26 +84,43 @@ async function restoreLastAnswer() {
 }
 
 async function init() {
-  const stored = await chrome.storage.local.get("studyAssistantConfig");
-  currentConfig = normalizeConfig(stored?.studyAssistantConfig);
+  let configReadFailed = false;
+  try {
+    const stored = await chrome.storage.local.get("studyAssistantConfig");
+    currentConfig = normalizeConfig(stored?.studyAssistantConfig);
+  } catch {
+    configReadFailed = true;
+    statusEl.className = "status warn";
+    statusEl.textContent = "Gagal membaca pengaturan. Buka Pengaturan ekstensi untuk memeriksanya.";
+  }
+
   imageToggle.checked = currentConfig.includeImages === true;
 
-  const err = validateConfigForRequest(currentConfig);
-  if (err) {
-    statusEl.className = "status warn";
-    statusEl.textContent = err;
-  } else {
-    statusEl.className = "status ok";
-    const effortNote = currentConfig.reasoningEffort ? ` (${currentConfig.reasoningEffort})` : "";
-    statusEl.textContent = `Siap. Model: ${currentConfig.model}${effortNote}`;
+  if (!configReadFailed) {
+    const err = validateConfigForRequest(currentConfig);
+    if (err) {
+      statusEl.className = "status warn";
+      statusEl.textContent = err;
+    } else {
+      statusEl.className = "status ok";
+      const effortNote = currentConfig.reasoningEffort ? ` (${currentConfig.reasoningEffort})` : "";
+      statusEl.textContent = `Siap. Model: ${currentConfig.model}${effortNote}`;
+    }
   }
 
   await restoreLastAnswer();
+  initialized = true;
+  imageToggle.disabled = false;
+  askBtn.disabled = false;
 }
 
 imageToggle.addEventListener("change", async () => {
-  currentConfig = { ...currentConfig, includeImages: imageToggle.checked };
+  if (!initialized) return;
   try {
+    const stored = await chrome.storage.local.get("studyAssistantConfig");
+    currentConfig = mergeConfig(stored?.studyAssistantConfig, {
+      includeImages: imageToggle.checked,
+    });
     await chrome.storage.local.set({ studyAssistantConfig: currentConfig });
   } catch {
     // Pilihan tetap berlaku di sesi ini walau penyimpanan gagal.
@@ -85,15 +134,20 @@ copyBtn.addEventListener("click", async () => {
     await navigator.clipboard.writeText(lastAnswer);
     ok = true;
   } catch {
+    const ta = document.createElement("textarea");
+    ta.value = lastAnswer;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    ta.style.top = "0";
+    document.body.appendChild(ta);
     try {
-      const ta = document.createElement("textarea");
-      ta.value = lastAnswer;
-      document.body.appendChild(ta);
       ta.select();
       ok = document.execCommand("copy");
-      ta.remove();
     } catch {
       ok = false;
+    } finally {
+      ta.remove();
     }
   }
   copyBtn.textContent = ok ? "Tersalin!" : "Gagal menyalin";
@@ -112,6 +166,11 @@ askBtn.addEventListener("click", async () => {
   lastAnswer = "";
   setNotice("");
   setMeta("");
+  try {
+    await chrome.storage.session.remove(LAST_ANSWER_KEY);
+  } catch {
+    // Jawaban lama tidak bisa dihapus, tetapi tetap tidak ditampilkan.
+  }
   const includeImages = imageToggle.checked;
   answerBox.className = "answer visible";
   answerBox.textContent = includeImages
@@ -157,8 +216,8 @@ askBtn.addEventListener("click", async () => {
         ? ABAI_IMAGE_PICKER.buildImageMeta(sourceMeta, images.length, res.imageCount, res.imageFailed)
         : sourceMeta;
       setMeta(meta);
+      await saveLastAnswer(lastAnswer, meta, notice, tab);
       copyRow.style.display = "flex";
-      await saveLastAnswer(lastAnswer, meta, notice);
     } else {
       setNotice(res && res.imageWarning);
       answerBox.className = "answer visible error";

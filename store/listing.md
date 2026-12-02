@@ -13,7 +13,7 @@ Baca halaman atau teks terpilih, lalu minta penjelasan AI. Mode gambar opsional.
 Ask AI - Baca Halaman membantu memahami isi halaman tanpa menyalin manual.
 
 - Klik ikon ekstensi untuk membuka popup, lalu tekan "Baca & jelaskan" untuk membaca seluruh halaman. Blok teks dulu jika hanya ingin mengirim bagian itu.
-- Aktifkan "Sertakan gambar" untuk mengirim maksimal 4 gambar dari konten utama.
+- Aktifkan "Sertakan gambar di halaman" untuk mengirim maksimal 4 gambar dari konten utama.
 - Jawaban tampil di popup, bisa disalin, dan bisa dibuka di tab tersendiri.
 - Bawa API sendiri: isi API Base URL, API Key, dan model di Setelan. Kompatibel dengan endpoint gaya OpenAI.
 - API key dan setelan disimpan lokal di browser.
@@ -63,4 +63,4 @@ This extension requires a user-supplied OpenAI-compatible API endpoint and API k
 2. Enter an API Base URL, API key, and model.
 3. Open a normal web page, click the extension icon, and press "Baca & jelaskan".
 4. Check that the answer appears in the popup, then try "Salin jawaban" and "Buka di tab".
-5. Enable "Sertakan gambar" to test the image path.
+5. Enable "Sertakan gambar di halaman" to test the image path.
