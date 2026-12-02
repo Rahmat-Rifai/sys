@@ -1,7 +1,7 @@
 # Desain: Mode Popup-Only (tanpa elemen di halaman)
 
 Tanggal: 2026-12-02
-Status: menunggu persetujuan
+Status: selesai
 Branch: `feat/popup-only`
 
 ## Intent
@@ -34,11 +34,11 @@ Situs web tidak boleh tahu ekstensi ini terpasang. Selama tombol melayang atau p
 ## Perilaku
 
 - Klik ikon ekstensi membuka popup. Tidak ada perubahan visual di halaman.
-- Popup menampilkan status model dan toggle "Sertakan gambar".
+- Popup menampilkan status model dan toggle "Sertakan gambar di halaman".
 - "Baca & jelaskan" mengirim teks halaman atau teks terpilih, plus maksimal 4 gambar jika toggle aktif.
 - Jawaban tampil di kotak popup. `imageWarning` dari background tampil sebagai notice.
 - "Salin jawaban" dan "Buka di tab" tersedia setelah ada jawaban.
-- Jawaban terakhir disimpan di `chrome.storage.session` dan dipulihkan saat popup dibuka lagi. Data hilang saat browser ditutup.
+- Jawaban terakhir disimpan di `chrome.storage.session` dan dipulihkan saat popup dibuka lagi pada tab dan halaman yang sama. Data hilang saat browser ditutup.
 - Jika popup ditutup saat permintaan berjalan, permintaan tidak dijamin selesai; ini batasan popup.
 
 ## Perubahan teknis
@@ -50,7 +50,7 @@ Situs web tidak boleh tahu ekstensi ini terpasang. Selama tombol melayang atau p
 - `src/core/config.js`: hapus `showFloatingButton` dan `buttonStyle`. Kunci lama di storage diabaikan.
 - `manifest.json`: hapus `src/core/floating-button.js` dari content script; versi `1.4.0`.
 - Hapus `src/core/floating-button.js` dan `tests/floating-button.test.js`.
-- `PRIVACY.md`: jelaskan jawaban terakhir disimpan sementara di `chrome.storage.session`.
+- `PRIVACY.md`: jelaskan jawaban terakhir disimpan sementara di `chrome.storage.session` dan hanya dipulihkan di tab yang sama.
 - `README.md` dan `store/listing.md`: sesuaikan dengan UI popup-only.
 
 ## Tes
