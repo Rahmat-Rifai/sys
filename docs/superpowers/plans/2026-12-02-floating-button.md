@@ -53,7 +53,7 @@ Aturan `choosePanelPlacement`:
 - `vertical = spaceAbove >= panelMaxHeight || spaceAbove >= spaceBelow ? "above" : "below"`.
 - `spaceLeft = triggerLeft + triggerWidth`; `spaceRight = viewportWidth - triggerLeft`.
 - `align = spaceLeft >= spaceRight ? "right" : "left"` (artinya tepi panel menempel ke tepi tombol di sisi itu).
-- `maxWidth = min(panelWidth, max(minWidth, (align === "right" ? spaceLeft : spaceRight) - gap))`.
+- `maxWidth = min(panelWidth, max(0, (align === "right" ? spaceLeft : spaceRight) - gap))` — tanpa lantai minimum agar panel tetap muat di viewport sempit.
 
 - [ ] **Step 1: Tulis test yang gagal**
 
