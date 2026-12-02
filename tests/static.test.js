@@ -16,8 +16,8 @@ test("floating-button dimuat sebelum content.js", () => {
   assert.ok(js.indexOf("src/core/floating-button.js") < js.indexOf("src/content.js"));
 });
 
-test("versi manifest 1.2.0", () => {
-  assert.equal(manifest.version, "1.2.0");
+test("versi manifest 1.3.0", () => {
+  assert.equal(manifest.version, "1.3.0");
 });
 
 test("content.js memakai helper, kunci posisi, label aksesibilitas, dan touch-action", () => {
@@ -94,7 +94,7 @@ test("panel ditutup dengan Escape dan jawaban diumumkan", () => {
 
 test("manifest memakai nama dan versi Ask AI", () => {
   assert.equal(manifest.name, "Ask AI");
-  assert.equal(manifest.version, "1.2.0");
+  assert.equal(manifest.version, "1.3.0");
   assert.equal(manifest.action.default_title, "Ask AI");
   assert.match(manifest.description, /minta penjelasan/);
 });
