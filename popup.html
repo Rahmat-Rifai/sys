@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Asisten Belajar AI</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 14px;
+      width: 340px;
+      max-width: 100vw;
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0F172A;
+      color: #F8FAFC;
+    }
+    h1 { margin: 0 0 4px; font-size: 16px; }
+    .sub { margin: 0 0 12px; font-size: 12px; color: #94A3B8; }
+    .status {
+      font-size: 12px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+      background: #1E293B;
+      border: 1px solid #334155;
+    }
+    .status.ok { color: #86EFAC; border-color: #166534; }
+    .status.warn { color: #FCA5A5; border-color: #991B1B; }
+    .row { display: flex; gap: 8px; margin-bottom: 10px; }
+    button {
+      flex: 1;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .primary { background: #2563EB; color: #FFFFFF; }
+    .primary:disabled { opacity: 0.6; cursor: wait; }
+    .secondary { background: #334155; color: #F8FAFC; }
+    label.toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: #CBD5E1;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .answer {
+      display: none;
+      margin-top: 8px;
+      padding: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+      background: #1E293B;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .answer.visible { display: block; }
+    .answer.error { color: #FCA5A5; }
+  </style>
+</head>
+<body>
+  <h1>Asisten Belajar AI</h1>
+  <p class="sub">Baca teks halaman atau teks yang diblok lalu tampilkan penjelasannya.</p>
+
+  <div id="status" class="status">Memeriksa pengaturan API...</div>
+
+  <div class="row">
+    <button id="askBtn" class="primary" type="button">Baca &amp; Jelaskan</button>
+    <button id="optionsBtn" class="secondary" type="button">Pengaturan API</button>
+  </div>
+
+  <label class="toggle">
+    <input id="floatingToggle" type="checkbox" />
+    <span>Tampilkan tombol "Tanya AI" di halaman</span>
+  </label>
+
+  <div id="answerBox" class="answer"></div>
+  <div id="copyRow" class="row" style="display:none;margin-top:8px;">
+    <button id="copyBtn" class="secondary" type="button">Salin Jawaban</button>
+  </div>
+
+  <script type="module" src="src/popup.js"></script>
+</body>
+</html>
