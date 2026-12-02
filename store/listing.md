@@ -12,9 +12,9 @@ Baca halaman atau teks terpilih, lalu minta penjelasan AI. Mode gambar opsional.
 
 Ask AI - Baca Halaman membantu memahami isi halaman tanpa menyalin manual.
 
-- Klik tombol melayang untuk membaca seluruh halaman, atau blok teks untuk hanya mengirim bagian itu.
+- Klik ikon ekstensi untuk membuka popup, lalu tekan "Baca & jelaskan" untuk membaca seluruh halaman. Blok teks dulu jika hanya ingin mengirim bagian itu.
 - Aktifkan "Sertakan gambar" untuk mengirim maksimal 4 gambar dari konten utama.
-- Panel jawaban bisa disalin, dibaca ulang, dan tombolnya digeser atau dibuat transparan.
+- Jawaban tampil di popup, bisa disalin, dan bisa dibuka di tab tersendiri.
 - Bawa API sendiri: isi API Base URL, API Key, dan model di Setelan. Kompatibel dengan endpoint gaya OpenAI.
 - API key dan setelan disimpan lokal di browser.
 
@@ -42,9 +42,9 @@ Single purpose:
 
 Permission justifications:
 
-- `storage`: Save the user's API settings, model, prompt, button style, and position locally.
-- `activeTab`: Read the active tab's text when the user clicks the extension popup or floating button.
-- `host_permissions` (`https://*/*`, `http://*/*`): Show the floating button and read page content on any site the user chooses, and call the API endpoint the user configures. Page data is read only after a user action.
+- `storage`: Save the user's API settings, model, and prompt locally.
+- `activeTab`: Read the active tab's text when the user clicks "Read & explain" in the popup.
+- `host_permissions` (`https://*/*`, `http://*/*`): Read page content on any site the user chooses, and call the API endpoint the user configures. Page data is read only after a user action.
 
 Remote code: No.
 
@@ -61,5 +61,6 @@ This extension requires a user-supplied OpenAI-compatible API endpoint and API k
 
 1. Open the extension's Settings page.
 2. Enter an API Base URL, API key, and model.
-3. Open a normal web page, click the floating button, and check that the panel shows an answer.
-4. Enable "Sertakan gambar" to test the image path.
+3. Open a normal web page, click the extension icon, and press "Baca & jelaskan".
+4. Check that the answer appears in the popup, then try "Salin jawaban" and "Buka di tab".
+5. Enable "Sertakan gambar" to test the image path.

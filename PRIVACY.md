@@ -13,7 +13,7 @@ Ask AI - Baca Halaman membaca halaman atas permintaan pengguna dan mengirim teks
 
 ## Cara penggunaan
 
-Data halaman hanya dikirim saat pengguna menekan tombol melayang atau tombol "Baca & jelaskan" di popup. Data dikirim ke endpoint API yang diisi pengguna, bukan ke server milik pengembang. API key disimpan di `chrome.storage.local` dan hanya dipakai untuk header Authorization ke endpoint tersebut. Ekstensi tidak menyimpan teks halaman atau jawaban.
+Data halaman hanya dikirim saat pengguna menekan tombol "Baca & jelaskan" di popup. Data dikirim ke endpoint API yang diisi pengguna, bukan ke server milik pengembang. API key disimpan di `chrome.storage.local` dan hanya dipakai untuk header Authorization ke endpoint tersebut. Ekstensi tidak menyimpan teks halaman. Jawaban terakhir disimpan sementara di `chrome.storage.session` dan hilang saat browser ditutup.
 
 ## Yang tidak dilakukan
 
@@ -24,7 +24,7 @@ Data halaman hanya dikirim saat pengguna menekan tombol melayang atau tombol "Ba
 
 ## Penyimpanan
 
-Setelan, API key, dan posisi tombol tersimpan lokal di browser. Menghapus ekstensi atau data ekstensi akan menghapusnya. Penyimpanan di sisi penyedia API mengikuti kebijakan penyedia tersebut.
+Setelan dan API key tersimpan lokal di browser. Jawaban terakhir disimpan sementara di `chrome.storage.session` dan hilang saat browser ditutup. Menghapus ekstensi atau data ekstensi akan menghapus setelan. Penyimpanan di sisi penyedia API mengikuti kebijakan penyedia tersebut.
 
 ## Limited Use
 
@@ -43,9 +43,9 @@ Last updated: December 2, 2026
 Ask AI - Baca Halaman reads a page at the user's request and sends text (and images, when enabled) to the AI API configured by the user.
 
 - Data processed: page text or selected text, page title, up to 4 page images when "Include images" is enabled, and the API URL, model name, and API key saved in Settings.
-- Page data is sent only when the user clicks the floating button or the "Read & explain" popup button. It goes to the API endpoint entered by the user, not to a developer server. The API key is stored in `chrome.storage.local` and used only in the Authorization header for that endpoint. The extension does not store page text or answers.
+- Page data is sent only when the user clicks "Read & explain" in the popup. It goes to the API endpoint entered by the user, not to a developer server. The API key is stored in `chrome.storage.local` and used only in the Authorization header for that endpoint. The extension does not store page text. The last answer is kept temporarily in `chrome.storage.session` and cleared when the browser closes.
 - No analytics, ads, or tracking. No selling or sharing of user data other than to the API endpoint chosen by the user. No use for creditworthiness or unrelated purposes.
-- Settings, API key, and button position are stored locally. Removing the extension or its data deletes them. Retention by the API provider is governed by that provider's policy.
+- Settings and the API key are stored locally. The last answer is kept temporarily in `chrome.storage.session` and cleared when the browser closes. Removing the extension or its data deletes the settings. Retention by the API provider is governed by that provider's policy.
 - Use of information received from Chrome APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
 Contact: https://github.com/Rahmat-Rifai/sys/issues
