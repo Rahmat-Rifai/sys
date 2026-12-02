@@ -28,24 +28,139 @@ export function compressionSteps() {
   return COMPRESSION_STEPS.map((step) => ({ ...step }));
 }
 
+function normalizeHostname(hostname) {
+  return String(hostname || "").toLowerCase().replace(/\.+$/, "");
+}
+
+function parseIpv4(host) {
+  const parts = host.split(".");
+  if (parts.length !== 4) {
+    return null;
+  }
+  const nums = parts.map((part) => (/^\d{1,3}$/.test(part) ? Number(part) : NaN));
+  if (nums.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+    return null;
+  }
+  return nums;
+}
+
+function isPrivateIpv4(nums) {
+  if (!Array.isArray(nums) || nums.length !== 4) {
+    return false;
+  }
+  const [a, b] = nums;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 100 && b >= 64 && b <= 127) ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    a >= 224
+  );
+}
+
+function parseIpv6(host) {
+  const source = host.replace(/^\[|\]$/g, "");
+  if (!source.includes(":")) {
+    return null;
+  }
+  const halves = source.split("::");
+  if (halves.length > 2) {
+    return null;
+  }
+  let groups;
+  if (halves.length === 2) {
+    const left = halves[0] ? halves[0].split(":") : [];
+    const right = halves[1] ? halves[1].split(":") : [];
+    const missing = 8 - left.length - right.length;
+    if (missing < 0) {
+      return null;
+    }
+    groups = [...left, ...Array(missing).fill("0"), ...right];
+  } else {
+    groups = source.split(":");
+  }
+  if (groups.length !== 8) {
+    return null;
+  }
+  const nums = groups.map((group) =>
+    /^[0-9a-f]{1,4}$/i.test(group) ? parseInt(group, 16) : NaN
+  );
+  if (nums.some((n) => !Number.isInteger(n))) {
+    return null;
+  }
+  return nums;
+}
+
+function isPrivateIpv6(nums) {
+  if (!Array.isArray(nums) || nums.length !== 8) {
+    return false;
+  }
+  if (nums.every((n) => n === 0)) {
+    return true;
+  }
+  if (nums.slice(0, 7).every((n) => n === 0) && nums[7] === 1) {
+    return true;
+  }
+  const first = nums[0];
+  if ((first & 0xfe00) === 0xfc00) {
+    return true;
+  }
+  if ((first & 0xffc0) === 0xfe80) {
+    return true;
+  }
+  const mapped = nums.slice(0, 5).every((n) => n === 0) && nums[5] === 0xffff;
+  const compatible = nums.slice(0, 6).every((n) => n === 0);
+  if (mapped || compatible) {
+    const ipv4 = [
+      (nums[6] >> 8) & 0xff,
+      nums[6] & 0xff,
+      (nums[7] >> 8) & 0xff,
+      nums[7] & 0xff,
+    ];
+    if (isPrivateIpv4(ipv4)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function hasPrivateIpv4Labels(host) {
+  const labels = host.split(".");
+  for (let i = 0; i <= labels.length - 4; i += 1) {
+    const candidate = labels.slice(i, i + 4);
+    if (candidate.every((label) => /^\d{1,3}$/.test(label))) {
+      const nums = candidate.map(Number);
+      if (nums.every((n) => n >= 0 && n <= 255) && isPrivateIpv4(nums)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function isPrivateHost(hostname) {
-  const host = String(hostname || "").toLowerCase();
+  const host = normalizeHostname(hostname);
   if (!host) {
     return false;
   }
-  if (host === "localhost" || host === "[::1]" || host === "::1" || host === "0.0.0.0") {
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
     return true;
   }
-  if (host.endsWith(".local")) {
+  if (host.startsWith("[") || host.includes(":")) {
+    const ipv6 = parseIpv6(host);
+    return ipv6 ? isPrivateIpv6(ipv6) : false;
+  }
+  const ipv4 = parseIpv4(host);
+  if (ipv4) {
+    return isPrivateIpv4(ipv4);
+  }
+  if (!host.includes(".")) {
     return true;
   }
-  if (/^127\./.test(host) || /^10\./.test(host) || /^192\.168\./.test(host)) {
-    return true;
-  }
-  if (/^172\.(1[6-9]|2\d|3[01])\./.test(host)) {
-    return true;
-  }
-  return false;
+  return hasPrivateIpv4Labels(host);
 }
 
 function isAllowedUrl(url) {
@@ -184,6 +299,7 @@ export async function prepareImages(candidates, deps = {}) {
       }
       const response = await fetchImpl(candidate.url, {
         credentials: "include",
+        redirect: "error",
         ...(controller ? { signal: controller.signal } : {}),
       });
       if (!response || !response.ok) {

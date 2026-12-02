@@ -136,3 +136,53 @@ test("prepareImages melewati source di atas 8MB", async () => {
   assert.equal(result.images.length, 0);
   assert.equal(result.failed, 1);
 });
+
+test("selectCandidates menolak host privat dan IPv6 lokal yang disamarkan", () => {
+  const base = { width: 800, height: 600, label: "", inMain: true };
+  const urls = [
+    "http://[::ffff:127.0.0.1]/a.png",
+    "http://[::ffff:c0a8:101]/a.png",
+    "http://[fd00::1]/a.png",
+    "http://[fe80::1]/a.png",
+    "http://[::1]/a.png",
+    "http://foo.localhost/a.png",
+    "http://localhost./a.png",
+    "http://127.0.0.1.nip.io/a.png",
+    "http://192.168.1.1.nip.io/a.png",
+    "http://169.254.169.254/a.png",
+    "http://100.64.0.1/a.png",
+    "http://0.0.0.0/a.png",
+    "http://intranet/a.png",
+  ];
+  assert.deepEqual(
+    selectCandidates(urls.map((url) => ({ ...base, url }))),
+    []
+  );
+});
+
+test("selectCandidates tetap menerima host publik", () => {
+  const base = { width: 800, height: 600, label: "", inMain: true };
+  const result = selectCandidates([
+    { ...base, url: "https://contoh.test/a.png" },
+    { ...base, url: "http://[2001:4860:4860::8888]/a.png" },
+    { ...base, url: "https://1.2.3.4.example.com/a.png" },
+  ]);
+  assert.equal(result.length, 3);
+});
+
+test("prepareImages meminta fetch menolak redirect", async () => {
+  let seenOptions = null;
+  await prepareImages(
+    [{ url: "https://contoh.test/a.png", label: "", width: 800, height: 400, inMain: true }],
+    {
+      fetchImpl: async (_url, options) => {
+        seenOptions = options;
+        return fakeResponse(fakeBlob());
+      },
+      createImageBitmapImpl: async () => bitmap,
+      OffscreenCanvasImpl: fakeCanvasClass(),
+      toDataUrlImpl: async () => "data:image/png;base64,AAAA",
+    }
+  );
+  assert.equal(seenOptions.redirect, "error");
+});
