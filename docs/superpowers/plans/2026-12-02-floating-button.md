@@ -46,7 +46,7 @@
   - `isDrag(dx: number, dy: number, threshold = DRAG_THRESHOLD_PX): boolean`
   - `clampPosition({ left, top, width, height, viewportWidth, viewportHeight, margin = 8 }): { left: number, top: number }`
   - `resolveButtonState(showFloatingButton: boolean, buttonStyle: string): "hidden"|"visible"|"transparent"`
-  - `choosePanelPlacement({ triggerLeft, triggerTop, triggerWidth, triggerHeight, panelWidth, panelMaxHeight, viewportWidth, viewportHeight, gap = 10, minWidth = 200 }): { vertical: "above"|"below", align: "left"|"right", maxWidth: number }`
+  - `choosePanelPlacement({ triggerLeft, triggerTop, triggerWidth, triggerHeight, panelWidth, panelMaxHeight, viewportWidth, viewportHeight, gap = 10 }): { vertical: "above"|"below", align: "left"|"right", maxWidth: number }`
 
 Aturan `choosePanelPlacement`:
 - `spaceAbove = triggerTop - gap`; `spaceBelow = viewportHeight - (triggerTop + triggerHeight) - gap`.

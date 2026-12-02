@@ -229,7 +229,11 @@
 
   function attachDragHandlers() {
     triggerBtn.addEventListener("pointerdown", (event) => {
-      if (event.button !== 0 || dragState) return;
+      if (event.button !== 0) return;
+      if (dragState) {
+        if (dragState.pointerId === event.pointerId) return;
+        dragState = null;
+      }
       const rect = hostEl.getBoundingClientRect();
       dragState = {
         startX: event.clientX,
@@ -281,6 +285,12 @@
     };
     triggerBtn.addEventListener("pointerup", finishDrag);
     triggerBtn.addEventListener("pointercancel", finishDrag);
+    triggerBtn.addEventListener("lostpointercapture", () => {
+      dragState = null;
+    });
+    window.addEventListener("blur", () => {
+      dragState = null;
+    });
   }
 
   function updatePanelPlacement() {
@@ -363,6 +373,7 @@
       .trigger.transparent { opacity:0; }
       .panel {
         position:absolute; right:0; bottom:calc(100% + 10px);
+        box-sizing:border-box;
         display:none; flex-direction:column;
         width:min(360px, calc(100vw - 28px)); max-height:58vh;
         background:#0F172A; color:#F8FAFC; border:1px solid #334155;

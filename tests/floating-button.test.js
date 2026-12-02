@@ -52,6 +52,17 @@ test("panel di dekat kiri rata kiri dan lebarnya menyesuaikan", () => {
   assert.equal(p.maxWidth, 300);
 });
 
+test("panel mengecil agar muat di viewport sempit", () => {
+  const p = G.choosePanelPlacement({
+    triggerLeft: 133, triggerTop: 200, triggerWidth: 46, triggerHeight: 46,
+    panelWidth: 360, panelMaxHeight: 400,
+    viewportWidth: 320, viewportHeight: 480,
+  });
+  assert.equal(p.align, "left");
+  assert.equal(p.maxWidth, 177);
+  assert.ok(133 + p.maxWidth <= 320);
+});
+
 test("sembunyi total menang atas gaya transparan", () => {
   assert.equal(G.resolveButtonState(false, "transparent"), "hidden");
   assert.equal(G.resolveButtonState(false, "visible"), "hidden");

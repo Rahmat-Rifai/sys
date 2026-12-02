@@ -50,7 +50,6 @@
       viewportWidth,
       viewportHeight,
       gap = 10,
-      minWidth = 200,
     } = input;
 
     const spaceAbove = triggerTop - gap;
@@ -62,7 +61,7 @@
     const spaceRight = viewportWidth - triggerLeft;
     const align = spaceLeft >= spaceRight ? "right" : "left";
     const available = (align === "right" ? spaceLeft : spaceRight) - gap;
-    const maxWidth = Math.min(panelWidth, Math.max(minWidth, available));
+    const maxWidth = Math.min(panelWidth, Math.max(0, available));
 
     return { vertical, align, maxWidth };
   }

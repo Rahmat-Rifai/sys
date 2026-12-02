@@ -19,15 +19,19 @@ function showFeedback(text, isError = false) {
 
 let savedConfig = {};
 
-function readFormConfig() {
-  return mergeConfig(savedConfig, {
+function readFormValues() {
+  return {
     apiBaseUrl: apiBaseUrlEl.value,
     apiKey: apiKeyEl.value,
     model: modelEl.value,
     reasoningEffort: reasoningEffortEl.value,
     systemPrompt: systemPromptEl.value,
     showFloatingButton: showFloatingButtonEl.checked,
-  });
+  };
+}
+
+function readFormConfig(storedConfig = savedConfig) {
+  return mergeConfig(storedConfig, readFormValues());
 }
 
 async function load() {
@@ -54,7 +58,9 @@ resetPromptBtn.addEventListener("click", () => {
 });
 
 saveBtn.addEventListener("click", async () => {
-  const cfg = readFormConfig();
+  const stored = await chrome.storage.local.get("studyAssistantConfig");
+  const cfg = readFormConfig(stored?.studyAssistantConfig);
+  savedConfig = cfg;
   await chrome.storage.local.set({ studyAssistantConfig: cfg });
   const err = validateConfigForRequest(cfg);
   if (err) {

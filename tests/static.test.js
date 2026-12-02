@@ -31,3 +31,19 @@ test("panel punya kontrol transparan, bukan di halaman pengaturan", () => {
 test("options.js memakai mergeConfig agar buttonStyle tidak hilang saat simpan", () => {
   assert.match(optionsJs, /mergeConfig/);
 });
+
+test("panel memakai border-box agar maxWidth tidak menambah border", () => {
+  assert.match(content, /box-sizing:border-box/);
+});
+
+test("drag direset saat pointer capture hilang atau window blur", () => {
+  assert.match(content, /lostpointercapture/);
+  assert.match(content, /addEventListener\("blur"/);
+});
+
+test("options.js membaca ulang config tersimpan saat Simpan ditekan", () => {
+  assert.match(
+    optionsJs,
+    /saveBtn\.addEventListener\("click", async \(\) => \{[\s\S]*?chrome\.storage\.local\.get\("studyAssistantConfig"\)/
+  );
+});
