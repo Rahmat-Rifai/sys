@@ -40,7 +40,6 @@
         "http://*/*"
       ],
       "js": [
-        "src/core/floating-button.js",
         "src/core/image-picker.js",
         "src/content.js"
       ],

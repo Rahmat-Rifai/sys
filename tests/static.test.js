@@ -10,10 +10,10 @@ const popupHtml = readFileSync(new URL("../popup.html", import.meta.url), "utf8"
 const popupJs = readFileSync(new URL("../src/popup.js", import.meta.url), "utf8");
 const optionsHtml = readFileSync(new URL("../options.html", import.meta.url), "utf8");
 
-test("floating-button dimuat sebelum content.js", () => {
+test("manifest tidak memuat helper tombol melayang", () => {
   const js = manifest.content_scripts[0].js;
-  assert.ok(js.indexOf("src/core/floating-button.js") >= 0);
-  assert.ok(js.indexOf("src/core/floating-button.js") < js.indexOf("src/content.js"));
+  assert.ok(!js.includes("src/core/floating-button.js"));
+  assert.ok(js.indexOf("src/core/image-picker.js") < js.indexOf("src/content.js"));
 });
 
 test("image-picker dimuat sebelum content.js", () => {
@@ -26,29 +26,24 @@ test("versi manifest 1.3.4", () => {
   assert.equal(manifest.version, "1.3.4");
 });
 
-test("content.js memakai helper, kunci posisi, label aksesibilitas, dan touch-action", () => {
-  assert.match(content, /ABAI_FLOATING_BUTTON/);
-  assert.match(content, /floatingButtonPosition/);
-  assert.match(content, /aria-label/);
-  assert.match(content, /touch-action:\s*none/);
+test("content script tidak memasang UI ke halaman", () => {
+  assert.doesNotMatch(content, /attachShadow/);
+  assert.doesNotMatch(content, /HOST_ID/);
+  assert.doesNotMatch(content, /createElement\("button"\)/);
+  assert.doesNotMatch(content, /style\.textContent/);
+  assert.doesNotMatch(content, /chrome\.storage/);
 });
 
-test("panel punya kontrol transparan, bukan di halaman pengaturan", () => {
-  assert.match(content, /transparentToggle/);
-  assert.match(content, /Tombol transparan/);
+test("content script mengirim teks dan gambar saat diminta", () => {
+  assert.match(content, /EXTRACT_PAGE_TEXT/);
+  assert.match(content, /includeImages/);
+  assert.match(content, /ABAI_IMAGE_PICKER\.imagesForRequest/);
+  assert.match(content, /collectPageImageDescriptors/);
+  assert.match(content, /sendResponse/);
 });
 
 test("options.js memakai mergeConfig agar buttonStyle tidak hilang saat simpan", () => {
   assert.match(optionsJs, /mergeConfig/);
-});
-
-test("panel memakai border-box agar maxWidth tidak menambah border", () => {
-  assert.match(content, /box-sizing:border-box/);
-});
-
-test("drag direset saat pointer capture hilang atau window blur", () => {
-  assert.match(content, /lostpointercapture/);
-  assert.match(content, /addEventListener\("blur"/);
 });
 
 test("options.js membaca ulang config tersimpan saat Simpan ditekan", () => {
@@ -58,44 +53,8 @@ test("options.js membaca ulang config tersimpan saat Simpan ditekan", () => {
   );
 });
 
-test("header panel melipat agar tombol tutup tetap terjangkau di panel sempit", () => {
-  assert.match(content, /\.header\s*\{[^}]*flex-wrap:wrap/);
-  assert.match(content, /\.header-actions\s*\{[^}]*flex-wrap:wrap/);
-  assert.match(content, /\.title\s*\{[^}]*text-overflow:ellipsis/);
-});
-
-test("drag yang dibatalkan menyimpan posisi dan listener blur tidak menumpuk", () => {
-  assert.match(content, /function cancelDrag\(\)[\s\S]*?persistPosition\(\)/);
-  assert.match(content, /window\.addEventListener\("blur", cancelDrag\)/);
-  assert.equal(content.match(/addEventListener\("blur"/g).length, 1);
-});
-
 test("options.js menangani gagal baca/tulis config saat Simpan", () => {
   assert.match(optionsJs, /Gagal menyimpan pengaturan/);
-});
-
-test("tombol melayang polos tanpa teks atau ikon", () => {
-  assert.match(content, /triggerBtn\.setAttribute\("aria-label", "Ask AI"\)/);
-  assert.doesNotMatch(content, /triggerBtn\.title/);
-  assert.doesNotMatch(content, /createTriggerIcon/);
-  assert.doesNotMatch(content, /triggerBtn\.textContent\s*=/);
-  assert.doesNotMatch(content, /M12 2\.5/);
-});
-
-test("panel memakai palet paper-ink dan focus ring", () => {
-  for (const color of ["#F7F5F0", "#FFFDF9", "#1C1B18", "#A33A1F", "#6B665C", "#8A8377"]) {
-    assert.ok(content.includes(color));
-  }
-  for (const old of ["#0F172A", "#2563EB", "#1E293B", "#334155"]) {
-    assert.ok(!content.includes(old));
-  }
-  assert.match(content, /focus-visible/);
-});
-
-test("panel ditutup dengan Escape dan jawaban diumumkan", () => {
-  assert.match(content, /event\.key === "Escape"/);
-  assert.match(content, /aria-live/);
-  assert.equal(content.match(/document\.addEventListener\("keydown"/g).length, 1);
 });
 
 test("manifest memakai nama dan versi Ask AI - Baca Halaman", () => {
@@ -105,10 +64,9 @@ test("manifest memakai nama dan versi Ask AI - Baca Halaman", () => {
   assert.match(manifest.description, /minta penjelasan/);
 });
 
-test("kunci storage tidak berubah", () => {
-  assert.match(content, /studyAssistantConfig/);
-  assert.match(content, /floatingButtonPosition/);
+test("kunci storage config tidak berubah", () => {
   assert.match(optionsJs, /studyAssistantConfig/);
+  assert.doesNotMatch(content, /floatingButtonPosition/);
 });
 
 test("popup memakai nama dan palet baru", () => {
@@ -158,39 +116,9 @@ test("options menyimpan model gambar vision", () => {
   assert.match(optionsJs, /visionModel/);
 });
 
-test("panel menampilkan peringatan bila model gambar tidak valid", () => {
-  assert.match(content, /imageWarning/);
-  assert.match(content, /notice/);
-});
-
-test("panel punya toggle gambar dan hanya mengumpulkan saat aktif", () => {
-  assert.match(content, /includeImages/);
-  assert.match(content, /Sertakan gambar/);
-  assert.match(content, /querySelectorAll\("img"\)/);
-  assert.match(content, /naturalWidth/);
-  assert.match(content, /figcaption/);
-  assert.match(content, /Menyiapkan teks dan gambar/);
-  assert.match(content, /imageCount/);
-  assert.match(content, /images,/);
-});
-
-test("panel memakai helper pemilihan gambar", () => {
-  assert.match(content, /ABAI_IMAGE_PICKER\.imagesForRequest/);
-  assert.match(content, /collectPageImageDescriptors/);
-  assert.match(content, /buildImageMeta/);
-  assert.match(content, /imageFailed/);
-});
-
 test("gambar dari header/footer/nav/aside dilewati", () => {
   assert.match(content, /header, footer, nav, aside/);
   assert.match(content, /article, main, \[role='main'\]/);
-});
-
-test("panel tidak punya tombol Setelan di samping tombol tutup", () => {
-  assert.doesNotMatch(content, /settingsBtn/);
-  assert.doesNotMatch(content, /textContent = "Setelan"/);
-  assert.doesNotMatch(content, /OPEN_OPTIONS/);
-  assert.match(content, /actions\.append\(copyBtn, closeBtn\)/);
 });
 
 test("popup tidak punya tombol Pengaturan", () => {
@@ -205,10 +133,3 @@ test("background tidak membuka opsi lewat pesan OPEN_OPTIONS", () => {
   assert.doesNotMatch(background, /openOptionsPage/);
 });
 
-test("klik tombol saat permintaan berjalan tetap membuka panel", () => {
-  const openIndex = content.indexOf('panelEl.classList.add("open")');
-  const guardIndex = content.indexOf("if (inFlight) return;");
-  assert.ok(openIndex > -1);
-  assert.ok(guardIndex > -1);
-  assert.ok(openIndex < guardIndex);
-});
