@@ -22,7 +22,7 @@
 
 ## Review Focus
 
-- **Klik vs geser:** klik pelan dengan gerakan kecil harus tetap membuka panel, bukan menggeser tombol. Diuji di `tests/geometry.test.js` lewat `isDrag`.
+- **Klik vs geser:** klik pelan dengan gerakan kecil harus tetap membuka panel, bukan menggeser tombol. Diuji di `tests/floating-button.test.js` lewat `isDrag`.
 - **Posisi di luar layar:** setelah window diperkecil atau posisi lama dimuat di layar lebih kecil, tombol harus tetap terjangkau. Diuji lewat `clampPosition`.
 - **Panel terpotong:** tombol di dekat tepi atas/kiri/kanan harus membuka panel ke arah yang muat. Diuji lewat `choosePanelPlacement`.
 - **Prioritas sembunyi total:** `showFloatingButton=false` harus menang atas `buttonStyle` apa pun (tombol `display:none`, tidak bisa diklik). Diuji lewat `resolveButtonState`.
