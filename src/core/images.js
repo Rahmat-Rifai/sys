@@ -1,5 +1,6 @@
 export const MAX_IMAGES = 4;
 export const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
+export const MAX_SOURCE_PIXELS = 24_000_000;
 export const MAX_IMAGE_BYTES = 350 * 1024;
 export const MAX_PNG_BYTES = 400 * 1024;
 export const MAX_TOTAL_DATA_URL_CHARS = 1_200_000;
@@ -289,6 +290,11 @@ export async function prepareImages(candidates, deps = {}) {
   let totalChars = 0;
 
   for (const candidate of selectCandidates(candidates)) {
+    const pixels = Number(candidate.width) * Number(candidate.height);
+    if (!Number.isFinite(pixels) || pixels > MAX_SOURCE_PIXELS) {
+      failed += 1;
+      continue;
+    }
     let bitmap = null;
     let timer = null;
     try {
@@ -305,13 +311,22 @@ export async function prepareImages(candidates, deps = {}) {
       if (!response || !response.ok) {
         throw new Error("Gagal mengambil gambar.");
       }
+      const headerType = String(response.headers?.get?.("content-type") || "")
+        .split(";")[0]
+        .trim()
+        .toLowerCase();
+      if (headerType && !headerType.startsWith("image/")) {
+        throw new Error("Bukan gambar.");
+      }
+      const contentLength = Number(response.headers?.get?.("content-length"));
+      if (Number.isFinite(contentLength) && contentLength > MAX_SOURCE_BYTES) {
+        throw new Error("Ukuran gambar terlalu besar.");
+      }
       const blob = await response.blob();
       if (!blob) {
         throw new Error("Gambar kosong.");
       }
-      const sourceType = String(
-        blob.type || response.headers?.get?.("content-type") || ""
-      )
+      const sourceType = String(blob.type || headerType || "")
         .split(";")[0]
         .trim()
         .toLowerCase();
@@ -322,6 +337,14 @@ export async function prepareImages(candidates, deps = {}) {
         throw new Error("Ukuran gambar terlalu besar.");
       }
       bitmap = await createImageBitmapImpl(blob);
+      if (
+        !bitmap ||
+        !Number.isFinite(Number(bitmap.width)) ||
+        !Number.isFinite(Number(bitmap.height)) ||
+        Number(bitmap.width) * Number(bitmap.height) > MAX_SOURCE_PIXELS
+      ) {
+        throw new Error("Gambar terlalu besar untuk diproses.");
+      }
       const compressed = await compressBitmap(bitmap, sourceType, OffscreenCanvasImpl);
       if (!compressed) {
         throw new Error("Gambar tetap terlalu besar setelah dikompres.");

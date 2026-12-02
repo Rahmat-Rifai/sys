@@ -153,14 +153,6 @@
     };
   }
 
-  const MAX_PAGE_IMAGES = 20;
-
-  function isAllowedImageUrl(url) {
-    if (typeof url !== "string" || url.length === 0) return false;
-    if (/^data:image\//i.test(url)) return url.length <= 2_000_000;
-    return /^https?:\/\//i.test(url);
-  }
-
   function imageLabel(img) {
     const figure = img.closest("figure");
     const caption = figure ? figure.querySelector("figcaption") : null;
@@ -168,30 +160,33 @@
     return raw.slice(0, 120);
   }
 
-  function collectPageImages() {
-    const candidates = [];
-    const seen = new Set();
+  function collectPageImageDescriptors() {
+    const descriptors = [];
     for (const img of document.querySelectorAll("img")) {
-      if (candidates.length >= MAX_PAGE_IMAGES) break;
       const url = img.currentSrc || img.src;
-      if (!isAllowedImageUrl(url) || seen.has(url)) continue;
-      if (img.naturalWidth < 100 || img.naturalHeight < 100) continue;
-      if (img.naturalWidth * img.naturalHeight < 20000) continue;
+      if (!ABAI_IMAGE_PICKER.isAllowedUrl(url)) continue;
+      const width = img.naturalWidth;
+      const height = img.naturalHeight;
+      if (width < 100 || height < 100 || width * height < 20000) continue;
       if (isElementHidden(img)) continue;
       const rect = img.getBoundingClientRect();
       if (rect.width < 80 || rect.height < 80) continue;
       const inMain = Boolean(img.closest("article, main, [role='main']"));
-      if (!inMain && img.closest("header, footer, nav, aside")) continue;
-      seen.add(url);
-      candidates.push({
+      const inSection = Boolean(img.closest("header, footer, nav, aside"));
+      if (!inMain && inSection) continue;
+      descriptors.push({
         url,
         label: imageLabel(img),
-        width: img.naturalWidth,
-        height: img.naturalHeight,
+        naturalWidth: width,
+        naturalHeight: height,
+        hidden: false,
+        rectWidth: rect.width,
+        rectHeight: rect.height,
         inMain,
+        inSection,
       });
     }
-    return candidates;
+    return descriptors;
   }
 
   async function copyTextWithFallback(text) {
@@ -618,10 +613,15 @@
     updatePanelPlacement();
     panelEl.classList.add("open");
     bodyEl.className = "body";
-    bodyEl.textContent = includeImages ? "Menyiapkan teks dan gambar..." : "Membaca teks...";
+    const useImages = includeImages;
+    bodyEl.textContent = useImages ? "Menyiapkan teks dan gambar..." : "Membaca teks...";
 
     const payload = extractPagePayload();
-    const images = includeImages ? collectPageImages() : [];
+    const images = ABAI_IMAGE_PICKER.imagesForRequest(
+      useImages,
+      collectPageImageDescriptors
+    );
+    const candidateCount = images.length;
     const sourceMeta = payload.isSelection ? "Sumber: Teks terpilih" : "Sumber: Halaman web";
     metaEl.textContent = sourceMeta;
 
@@ -637,12 +637,13 @@
         lastAnswer = res.answer || "";
         bodyEl.className = "body";
         bodyEl.textContent = lastAnswer;
-        if (includeImages) {
-          const imageCount = Number(res.imageCount) || 0;
-          metaEl.textContent =
-            imageCount > 0
-              ? `${sourceMeta} + ${imageCount} gambar`
-              : `${sourceMeta} (gambar tidak tersedia)`;
+        if (useImages) {
+          metaEl.textContent = ABAI_IMAGE_PICKER.buildImageMeta(
+            sourceMeta,
+            candidateCount,
+            res.imageCount,
+            res.imageFailed
+          );
         }
       } else {
         bodyEl.className = "body error";

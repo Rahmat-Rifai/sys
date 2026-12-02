@@ -16,6 +16,12 @@ test("floating-button dimuat sebelum content.js", () => {
   assert.ok(js.indexOf("src/core/floating-button.js") < js.indexOf("src/content.js"));
 });
 
+test("image-picker dimuat sebelum content.js", () => {
+  const js = manifest.content_scripts[0].js;
+  assert.ok(js.indexOf("src/core/image-picker.js") >= 0);
+  assert.ok(js.indexOf("src/core/image-picker.js") < js.indexOf("src/content.js"));
+});
+
 test("versi manifest 1.3.0", () => {
   assert.equal(manifest.version, "1.3.0");
 });
@@ -136,7 +142,7 @@ test("background menyiapkan gambar sebelum memanggil model", () => {
   assert.match(background, /prepareImages/);
   assert.match(background, /prepared\.images/);
   assert.match(background, /imageCount/);
-  assert.match(background, /tidak mendukung gambar/);
+  assert.match(background, /buildAskError/);
 });
 
 test("panel punya toggle gambar dan hanya mengumpulkan saat aktif", () => {
@@ -148,6 +154,13 @@ test("panel punya toggle gambar dan hanya mengumpulkan saat aktif", () => {
   assert.match(content, /Menyiapkan teks dan gambar/);
   assert.match(content, /imageCount/);
   assert.match(content, /images,/);
+});
+
+test("panel memakai helper pemilihan gambar", () => {
+  assert.match(content, /ABAI_IMAGE_PICKER\.imagesForRequest/);
+  assert.match(content, /collectPageImageDescriptors/);
+  assert.match(content, /buildImageMeta/);
+  assert.match(content, /imageFailed/);
 });
 
 test("gambar dari header/footer/nav/aside dilewati", () => {

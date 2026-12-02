@@ -1,6 +1,7 @@
 import { normalizeConfig } from "./core/config.js";
 import { cleanExtractedText, buildStudyMessages } from "./core/extractor.js";
 import { prepareImages } from "./core/images.js";
+import { buildAskError } from "./core/ask-error.js";
 import { askModel } from "./core/api-client.js";
 
 async function loadConfig() {
@@ -74,10 +75,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           imageFailed: prepared.failed,
         });
       } catch (err) {
-        let error = err?.message || "Terjadi kesalahan saat memanggil API.";
-        if (prepared.images.length > 0 && /API error \((400|422)\)/.test(error)) {
-          error += " Model ini sepertinya tidak mendukung gambar. Pilih model vision di Pengaturan.";
-        }
+        const error = buildAskError(err?.message, prepared.images.length);
         sendResponse({
           ok: false,
           error,

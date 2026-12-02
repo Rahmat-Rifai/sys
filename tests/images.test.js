@@ -4,11 +4,13 @@ import {
   MAX_IMAGES,
   MAX_PNG_BYTES,
   MAX_SOURCE_BYTES,
+  MAX_SOURCE_PIXELS,
   fitWithin,
   selectCandidates,
   compressionSteps,
   prepareImages,
 } from "../src/core/images.js";
+import { buildStudyMessages } from "../src/core/extractor.js";
 
 test("fitWithin memperkecil tanpa memperbesar", () => {
   assert.deepEqual(fitWithin(2000, 1000, 1280), { width: 1280, height: 640 });
@@ -60,8 +62,20 @@ function fakeBlob(type = "image/png", size = 1000) {
   return { type, size, arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer };
 }
 
-function fakeResponse(blob) {
-  return { ok: true, headers: { get: () => blob.type }, blob: async () => blob };
+function fakeResponse(blob, headers = {}) {
+  return {
+    ok: true,
+    headers: {
+      get(name) {
+        const key = String(name).toLowerCase();
+        if (Object.prototype.hasOwnProperty.call(headers, key)) {
+          return headers[key];
+        }
+        return key === "content-type" ? blob.type : null;
+      },
+    },
+    blob: async () => blob,
+  };
 }
 
 function fakeCanvasClass(pngSize = 1000, jpegSize = 1000) {
@@ -134,6 +148,117 @@ test("prepareImages melewati source di atas 8MB", async () => {
     }
   );
   assert.equal(result.images.length, 0);
+  assert.equal(result.failed, 1);
+});
+
+test("prepareImages + buildStudyMessages menghasilkan dua image_url", async () => {
+  let counter = 0;
+  const prepared = await prepareImages(
+    [
+      { url: "https://contoh.test/a.png", label: "Diagram", width: 800, height: 400, inMain: true },
+      { url: "https://contoh.test/b.png", label: "Foto", width: 800, height: 400, inMain: true },
+    ],
+    {
+      fetchImpl: async () => fakeResponse(fakeBlob()),
+      createImageBitmapImpl: async () => bitmap,
+      OffscreenCanvasImpl: fakeCanvasClass(),
+      toDataUrlImpl: async (blob) => `data:${blob.type};base64,${++counter}`,
+    }
+  );
+  const messages = buildStudyMessages(
+    { systemPrompt: "Prompt uji" },
+    "Teks halaman",
+    "Halaman",
+    false,
+    prepared.images
+  );
+  const parts = messages[1].content;
+  assert.equal(parts.filter((part) => part.type === "image_url").length, 2);
+  assert.equal(parts[1].text, "Gambar 1: Diagram");
+  assert.equal(parts[3].text, "Gambar 2: Foto");
+});
+
+test("prepareImages melewati kandidat di atas batas piksel tanpa fetch", async () => {
+  let fetched = false;
+  const result = await prepareImages(
+    [
+      {
+        url: "https://contoh.test/besar.png",
+        label: "Terlalu besar",
+        width: 10000,
+        height: 10000,
+        inMain: true,
+      },
+    ],
+    {
+      fetchImpl: async () => {
+        fetched = true;
+        return fakeResponse(fakeBlob());
+      },
+      createImageBitmapImpl: async () => bitmap,
+      OffscreenCanvasImpl: fakeCanvasClass(),
+      toDataUrlImpl: async () => "data:image/png;base64,AAAA",
+    }
+  );
+  assert.equal(fetched, false);
+  assert.equal(result.images.length, 0);
+  assert.equal(result.failed, 1);
+  assert.ok(MAX_SOURCE_PIXELS < 10000 * 10000);
+});
+
+test("prepareImages menolak content-length besar sebelum blob", async () => {
+  let blobCalled = false;
+  const response = {
+    ok: true,
+    headers: {
+      get(name) {
+        if (name.toLowerCase() === "content-type") return "image/png";
+        if (name.toLowerCase() === "content-length") return String(MAX_SOURCE_BYTES + 1);
+        return null;
+      },
+    },
+    blob: async () => {
+      blobCalled = true;
+      return fakeBlob();
+    },
+  };
+  const result = await prepareImages(
+    [{ url: "https://contoh.test/a.png", label: "", width: 800, height: 400, inMain: true }],
+    {
+      fetchImpl: async () => response,
+      createImageBitmapImpl: async () => bitmap,
+      OffscreenCanvasImpl: fakeCanvasClass(),
+      toDataUrlImpl: async () => "data:image/png;base64,AAAA",
+    }
+  );
+  assert.equal(blobCalled, false);
+  assert.equal(result.failed, 1);
+});
+
+test("prepareImages menolak content-type non-gambar sebelum blob", async () => {
+  let blobCalled = false;
+  const response = {
+    ok: true,
+    headers: {
+      get(name) {
+        return name.toLowerCase() === "content-type" ? "text/html" : null;
+      },
+    },
+    blob: async () => {
+      blobCalled = true;
+      return fakeBlob("text/html");
+    },
+  };
+  const result = await prepareImages(
+    [{ url: "https://contoh.test/a.html", label: "", width: 800, height: 400, inMain: true }],
+    {
+      fetchImpl: async () => response,
+      createImageBitmapImpl: async () => bitmap,
+      OffscreenCanvasImpl: fakeCanvasClass(),
+      toDataUrlImpl: async () => "data:image/png;base64,AAAA",
+    }
+  );
+  assert.equal(blobCalled, false);
   assert.equal(result.failed, 1);
 });
 
