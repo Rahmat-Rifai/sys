@@ -6,9 +6,11 @@ export const DEFAULT_CONFIG = Object.freeze({
   systemPrompt:
     "Kamu adalah asisten belajar yang membantu memahami materi dan pertanyaan. Jawab dengan jelas, akurat, dan sertakan penjelasan singkat langkah demi langkah agar mudah dipahami.",
   showFloatingButton: true,
+  buttonStyle: "visible",
 });
 
 const VALID_EFFORTS = new Set(["", "low", "medium", "high"]);
+const VALID_BUTTON_STYLES = new Set(["visible", "transparent"]);
 
 export function normalizeConfig(raw) {
   const input = raw && typeof raw === "object" ? raw : {};
@@ -25,6 +27,10 @@ export function normalizeConfig(raw) {
     typeof input.showFloatingButton === "boolean"
       ? input.showFloatingButton
       : DEFAULT_CONFIG.showFloatingButton;
+  const rawButtonStyle = String(input.buttonStyle ?? "").trim().toLowerCase();
+  const buttonStyle = VALID_BUTTON_STYLES.has(rawButtonStyle)
+    ? rawButtonStyle
+    : DEFAULT_CONFIG.buttonStyle;
 
   return {
     apiBaseUrl,
@@ -33,6 +39,7 @@ export function normalizeConfig(raw) {
     reasoningEffort,
     systemPrompt,
     showFloatingButton,
+    buttonStyle,
   };
 }
 
