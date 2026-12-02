@@ -20,10 +20,12 @@ minimalis, plus nama baru **Ask AI**.
   ingat posisi.
 - Satu aksen warna, tanpa gradien, tanpa glassmorphism, tanpa ikon sparkle.
 - Kontras teks minimal WCAG AA (4.5:1 untuk teks normal).
+- Prompt default menjawab sesingkat mungkin: pilihan A/B cukup dijawab A atau B.
 
 ## Bukan tujuan
 
-- Tidak mengubah API, prompt, ekstraksi teks, atau kunci penyimpanan.
+- Tidak mengubah API atau ekstraksi teks. Prompt default memang diganti sesuai
+  permintaan.
 - Tidak menambah dependensi, font eksternal, atau build step.
 - Tidak menambah dark mode. Arah yang dipilih hanya terang.
 - Tidak menghapus fitur atau mengganti alur kerja.
@@ -139,6 +141,9 @@ memakai tinta, bukan biru.
 
 ## Perubahan teks
 
+- Prompt default di `src/core/config.js` menjadi: "Jawab sesingkat mungkin dan
+  langsung ke inti. Jika pertanyaannya pilihan A atau B, cukup jawab A atau B.
+  Jangan menambahkan penjelasan kecuali diminta."
 - `manifest.json`: `name` dan `default_title` menjadi `Ask AI`; deskripsi
   menjadi "Baca halaman atau teks yang diblok, lalu minta penjelasan dari AI."
 - Popup: judul, sub, status, tombol, dan toggle memakai nama baru.

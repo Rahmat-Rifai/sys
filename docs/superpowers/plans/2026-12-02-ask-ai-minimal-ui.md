@@ -24,10 +24,10 @@
 
 ## Review Focus
 
-- Pengaturan dan posisi tombol lama harus tetap terbaca setelah rename. Test: Task 2 memastikan kunci storage tidak berubah.
-- Panel di viewport 320px harus tetap muat dan tombol tutup terjangkau. Test: test header wrap yang sudah ada + tangkapan layar Task 4.
+- Pengaturan dan posisi tombol lama harus tetap terbaca setelah rename. Test: Task 3 memastikan kunci storage tidak berubah.
+- Panel di viewport 320px harus tetap muat dan tombol tutup terjangkau. Test: test header wrap yang sudah ada + tangkapan layar Task 5.
 - Mode transparan harus tetap bisa diklik dan tidak membocorkan posisi lewat tooltip. Test: Task 1 memastikan `title` dihapus dan `aria-label` tetap ada.
-- Kontras teks sekunder dan border input harus lolos ambang. Test: `tests/theme.test.js` di Task 4.
+- Kontras teks sekunder dan border input harus lolos ambang. Test: `tests/theme.test.js` di Task 5.
 - Keyboard: `Escape` menutup panel, focus terlihat, dan listener tidak menumpuk saat UI dibangun ulang. Test: Task 1 menghitung satu listener `keydown`.
 
 ---
@@ -108,7 +108,59 @@ git commit -m "feat: panel Ask AI bergaya paper-ink"
 
 ---
 
-### Task 2: Manifest dan popup
+### Task 2: Prompt default ringkas
+
+**Files:**
+- Modify: `src/core/config.js`
+- Test: `tests/config.test.js`
+
+**Interfaces:**
+- Consumes: tidak ada.
+- Produces: `DEFAULT_CONFIG.systemPrompt` dengan teks baru; `normalizeConfig({})` memakai teks itu; `mergeConfig` tidak berubah.
+
+- [ ] **Step 1: Tulis test yang gagal**
+
+Tambahkan ke `tests/config.test.js`:
+
+```js
+test("prompt default menjawab sesingkat mungkin", () => {
+  assert.match(DEFAULT_CONFIG.systemPrompt, /sesingkat mungkin/i);
+  assert.match(DEFAULT_CONFIG.systemPrompt, /pilihan A atau B/i);
+  assert.match(DEFAULT_CONFIG.systemPrompt, /cukup jawab A atau B/i);
+  assert.equal(normalizeConfig({}).systemPrompt, DEFAULT_CONFIG.systemPrompt);
+});
+```
+
+- [ ] **Step 2: Jalankan test untuk memastikan gagal**
+
+Run: `npm test`
+Expected: test prompt default FAIL.
+
+- [ ] **Step 3: Implementasi**
+
+Ganti `DEFAULT_CONFIG.systemPrompt` di `src/core/config.js` menjadi:
+
+```js
+"Jawab sesingkat mungkin dan langsung ke inti. Jika pertanyaannya pilihan A atau B, cukup jawab A atau B. Jangan menambahkan penjelasan kecuali diminta."
+```
+
+Jangan mengubah prompt tersimpan milik pengguna lama. Tombol "Reset prompt" di Pengaturan akan memakai default baru ini.
+
+- [ ] **Step 4: Jalankan test**
+
+Run: `npm test && node --check src/core/config.js`
+Expected: semua PASS.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/core/config.js tests/config.test.js
+git commit -m "feat: prompt default jawab sesingkat mungkin"
+```
+
+---
+
+### Task 3: Manifest dan popup
 
 **Files:**
 - Modify: `manifest.json`, `popup.html`, `src/popup.js`
@@ -194,7 +246,7 @@ git commit -m "feat: popup dan manifest Ask AI"
 
 ---
 
-### Task 3: Halaman Pengaturan
+### Task 4: Halaman Pengaturan
 
 **Files:**
 - Modify: `options.html`, `src/options.js`
@@ -255,7 +307,7 @@ git commit -m "feat: halaman Pengaturan Ask AI"
 
 ---
 
-### Task 4: Ikon, kontras, verifikasi visual, paket
+### Task 5: Ikon, kontras, verifikasi visual, paket
 
 **Files:**
 - Modify: `icons/icon-16.png`, `icons/icon-48.png`, `icons/icon-128.png`
