@@ -12,8 +12,9 @@ halaman.
 
 ## Tujuan
 
-- Di halaman Pengaturan ada pilihan gaya tombol: **Terlihat** (default) atau
-  **Transparan** (tak terlihat, tetap bisa diklik).
+- Di panel jawaban (yang muncul setelah tombol ditekan) ada kontrol **"Tombol transparan"**:
+  Terlihat (default) atau Transparan (tak terlihat, tetap bisa diklik). Tidak
+  ditaruh di halaman Pengaturan.
 - Tombol berbentuk **bulat ikon bintang (sparkle)** — teks "Tanya AI" dihapus.
   Label aksesibilitas tetap "Tanya AI".
 - Tombol bisa **digeser** dengan mouse/touch; posisinya **diingat** lintas reload,
@@ -33,16 +34,19 @@ halaman.
    bisa memilih; juga sulit menemukan tombol saat lupa posisinya.
 2. **Transparan + muncul samar saat hover.** Kompromi; ditolak karena pemilik
    memilih hilang total saat mode transparan.
-3. **Pilihan gaya di Pengaturan (dipilih).** Fleksibel: Terlihat untuk dipakai
-   normal, Transparan untuk tampilan bersih; checkbox lama tetap menyembunyikan
+3. **Kontrol di panel tombol (dipilih, revisi pemilik).** Fleksibel: Terlihat
+   untuk dipakai normal, Transparan untuk tampilan bersih; kontrol ada di panel
+   yang terbuka saat tombol ditekan. Checkbox lama di popup tetap menyembunyikan
    total.
 
 ## Keputusan
 
 - Config baru `buttonStyle: "visible" | "transparent"` (default `"visible"`),
   divalidasi di `normalizeConfig`.
-- `options.html/js`: select "Gaya tombol melayang".
-- `content.js`: tombol bulat 46px berisi SVG bintang putih; kelas `transparent`
+- `src/content.js`: checkbox `#transparentToggle` berlabel "Tombol transparan" di
+  footer panel jawaban; mengubah `buttonStyle` dan menyimpannya ke
+  `studyAssistantConfig`.
+- `src/content.js`: tombol bulat 46px berisi SVG bintang putih; kelas `transparent`
   memberi `opacity: 0` (area klik tetap).
 - Geser memakai Pointer Events dengan ambang 6px; di bawah ambang = klik.
   Posisi disimpan di `chrome.storage.local` kunci `floatingButtonPosition`
@@ -54,5 +58,5 @@ halaman.
 
 - `manifest.json` (naik versi ke 1.1.0)
 - `src/core/config.js`
+- `src/core/floating-button.js` (baru)
 - `src/content.js`
-- `options.html`, `src/options.js`

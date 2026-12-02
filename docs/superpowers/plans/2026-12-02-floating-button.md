@@ -16,6 +16,7 @@
 - Tidak menambah dependency runtime maupun build step. Dev dependency: tidak ada (test pakai `node --test`).
 - Kunci storage: config tetap `studyAssistantConfig`; posisi baru `floatingButtonPosition` berisi `{ left, top }`.
 - Nilai `buttonStyle` hanya `"visible"` atau `"transparent"`; default `"visible"`.
+- Kontrol gaya tombol ada di **panel jawaban** (setelah tombol ditekan), bukan di halaman Pengaturan: checkbox `#transparentToggle` berlabel "Tombol transparan".
 - Teks tombol "Tanya AI" dihapus dari tampilan; label aksesibilitas tetap `aria-label="Tanya AI"`.
 - Ambang drag: 6 px (Euclidean).
 - Versi manifest naik ke `1.1.0`.
@@ -246,7 +247,7 @@ git commit -m "feat: opsi buttonStyle visible/transparent"
 
 **Interfaces:**
 - Consumes: `globalThis.ABAI_FLOATING_BUTTON` (`clampPosition`, `isDrag`, `resolveButtonState`, `choosePanelPlacement`).
-- Produces: tombol `.trigger` tanpa text node, berisi SVG; kelas `.transparent` saat gaya transparan; host memakai `style.left/top` bila posisi tersimpan; storage keys `studyAssistantConfig` dan `floatingButtonPosition`.
+- Produces: tombol `.trigger` tanpa text node, berisi SVG; kelas `.transparent` saat gaya transparan; checkbox `#transparentToggle` di footer panel yang menyimpan `buttonStyle`; host memakai `style.left/top` bila posisi tersimpan; storage keys `studyAssistantConfig` dan `floatingButtonPosition`.
 
 - [ ] **Step 1: Tulis test statis yang gagal**
 
@@ -276,6 +277,11 @@ test("content.js memakai helper, kunci posisi, label aksesibilitas, dan touch-ac
   assert.match(content, /aria-label/);
   assert.match(content, /touch-action:\s*none/);
 });
+
+test("panel punya kontrol transparan, bukan di halaman pengaturan", () => {
+  assert.match(content, /transparentToggle/);
+  assert.match(content, /Tombol transparan/);
+});
 ```
 
 - [ ] **Step 2: Jalankan test, pastikan gagal**
@@ -294,6 +300,7 @@ Perubahan inti (pertahankan struktur IIFE + shadow DOM yang ada):
 - Posisi: `loadPosition()` baca `floatingButtonPosition`, clamp via `clampPosition` dengan ukuran tombol 46; `applyPosition({left,top})` set `style.left/top` dan `style.right = "auto"`, `style.bottom = "auto"`. Bila tidak ada posisi, biarkan anchor kanan-bawah.
 - Drag (Pointer Events pada trigger): `pointerdown` simpan `startX/startY`, rect host, `pointerId`, `setPointerCapture`; `pointermove` hitung dx/dy, bila `isDrag` aktifkan `dragging`, hitung target = clampPosition(left0+dx, top0+dy, 46, 46, innerWidth, innerHeight), set style; `pointerup` bila `dragging`: simpan `chrome.storage.local.set({ floatingButtonPosition: { left, top } }).catch(() => {})`, set `suppressClick = true`. Di handler `click` pada trigger: bila `suppressClick` true → reset dan return; selain itu `runStudyQuery()`.
 - Panel: sebelum `panelEl.classList.add("open")`, panggil `choosePanelPlacement` memakai `triggerBtn.getBoundingClientRect()` dan `panelEl.getBoundingClientRect()`; set kelas `panel-below` pada wrap bila `vertical === "below"`, `align-left` bila `align === "left"`, dan `panelEl.style.maxWidth = maxWidth + "px"`. CSS: `.wrap.align-left { align-items:flex-start; }`, `.wrap.panel-below { flex-direction:column-reverse; }`.
+- Kontrol gaya di footer panel: checkbox `transparentToggle` + label "Tombol transparan" (sebelum tombol "Baca Ulang"). Saat dicentang: `buttonStyle = "transparent"`, panggil `syncVisibility()`, lalu simpan ke `studyAssistantConfig` (baca objek lama, spread, set `buttonStyle`, `chrome.storage.local.set(...).catch(() => {})`). Saat config berubah dari tab lain, sinkronkan `transparentToggle.checked`.
 - Inisialisasi: `chrome.storage.local.get([...])` memuat config + posisi; listener `onChanged` menerapkan config/posisi baru; listener `resize` meng-clamp ulang posisi yang sedang dipakai.
 - Tetap jaga guard `window.__asistenBelajarAiLoaded`, pemanggilan `ensureUi()`, dan pesan `EXTRACT_PAGE_TEXT`.
 
@@ -311,80 +318,38 @@ git commit -m "feat: tombol bulat ikon, mode transparan, drag + simpan posisi"
 
 ---
 
-### Task 4: UI Pengaturan + verifikasi akhir + paket zip
+### Task 4: Verifikasi akhir + paket zip
 
-**Files:**
-- Modify: `options.html`
-- Modify: `src/options.js`
-- Create: `tests/options-static.test.js`
+**Files:** tidak ada file produksi baru.
 
 **Interfaces:**
-- Consumes: `normalizeConfig`, config field `buttonStyle`.
-- Produces: select `#buttonStyle` dengan opsi `visible`/`transparent`; tersimpan ke `studyAssistantConfig`.
+- Consumes: semua hasil Task 1–3.
+- Produces: bukti test hijau dan zip ekstensi terbaru di `~/Downloads/asisten-belajar-ai.zip`.
 
-- [ ] **Step 1: Tulis test statis yang gagal**
-
-`tests/options-static.test.js`:
-
-```js
-import test from "node:test";
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-
-const optionsHtml = readFileSync(new URL("../options.html", import.meta.url), "utf8");
-const optionsJs = readFileSync(new URL("../src/options.js", import.meta.url), "utf8");
-
-test("select gaya tombol ada di halaman pengaturan", () => {
-  assert.match(optionsHtml, /id="buttonStyle"/);
-  assert.match(optionsHtml, /value="transparent"/);
-});
-
-test("options.js membaca dan menyimpan buttonStyle", () => {
-  assert.match(optionsJs, /buttonStyleEl/);
-  assert.match(optionsJs, /buttonStyle:\s*buttonStyleEl\.value/);
-});
-```
-
-- [ ] **Step 2: Jalankan test, pastikan gagal**
+- [ ] **Step 1: Jalankan seluruh test**
 
 Run: `npm test`
-Expected: FAIL pada `tests/options-static.test.js`.
+Expected: semua test PASS, 0 fail.
 
-- [ ] **Step 3: Tambah select di `options.html`**
+- [ ] **Step 2: Cek sintaks file yang berubah**
 
-Di dalam card kedua, sebelum checkbox tampilkan tombol:
+Run: `node --check src/core/floating-button.js && node --check src/core/config.js && node --check src/content.js`
+Expected: tidak ada output error.
 
-```html
-<label for="buttonStyle">Gaya tombol "Tanya AI"</label>
-<select id="buttonStyle">
-  <option value="visible">Terlihat (biru)</option>
-  <option value="transparent">Transparan (tetap bisa diklik)</option>
-</select>
-```
-
-- [ ] **Step 4: Sambungkan di `src/options.js`**
-
-Tambah `const buttonStyleEl = document.getElementById("buttonStyle");`; masukkan `buttonStyle: buttonStyleEl.value` pada `readFormConfig()`; set `buttonStyleEl.value = cfg.buttonStyle` pada `load()`.
-
-- [ ] **Step 5: Verifikasi**
-
-Run: `npm test`
-Expected: semua test PASS.
-
-- [ ] **Step 6: Buat zip baru (mengecualikan docs, .git, tests, package.json)**
+- [ ] **Step 3: Buat zip baru (mengecualikan docs, .git, tests, package.json)**
 
 ```bash
 cd ~/Projects/asisten-belajar-ai
 zip -r ~/Downloads/asisten-belajar-ai.zip manifest.json icons src options.html popup.html
 ```
 
-Expected: `zipinfo -1 ~/Downloads/asisten-belajar-ai.zip` tidak memuat `docs/`, `.git`, `tests/`, `package.json`.
+Expected: `zipinfo -1 ~/Downloads/asisten-belajar-ai.zip` tidak memuat `docs/`, `.git`, `tests/`, `package.json`, dan memuat `src/core/floating-button.js`.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 4: Commit dokumen (spec + plan yang sudah direvisi)**
 
 ```bash
-git add options.html src/options.js tests/options-static.test.js
-git commit -m "feat: pilihan gaya tombol di pengaturan"
+git add docs/superpowers/specs/2026-12-02-floating-button-design.md docs/superpowers/plans/2026-12-02-floating-button.md
+git commit -m "docs: opsi transparan dipindah ke panel tombol"
 ```
 
 ---
@@ -392,5 +357,5 @@ git commit -m "feat: pilihan gaya tombol di pengaturan"
 ## Catatan instalasi manual
 
 1. `chrome://extensions` → Developer mode → Load unpacked → pilih `~/Projects/asisten-belajar-ai`.
-2. Buka Pengaturan ekstensi → pilih gaya tombol → Simpan.
-3. Tes: klik tombol (harus buka panel), geser, reload halaman (posisi harus tetap), ganti ke transparan (ikon hilang, klik tetap jalan), cabut centang tampilkan (tidak bisa diklik).
+2. Klik tombol melayang → di panel, centang **"Tombol transparan"** untuk membuat tombol tak terlihat (klik tetap jalan), hapus centang untuk memunculkannya lagi.
+3. Tes: klik tombol (harus buka panel), geser, reload halaman (posisi harus tetap), centang transparan (ikon hilang, klik di posisi yang sama tetap membuka panel), cabut centang "Tampilkan tombol" di popup (tidak bisa diklik).
