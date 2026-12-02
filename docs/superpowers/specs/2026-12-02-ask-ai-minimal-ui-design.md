@@ -1,6 +1,6 @@
 # Ask AI: desain ulang UI minimalis
 
-**Status:** menunggu persetujuan pemilik
+**Status:** disetujui pemilik, dengan amendemen 2026-12-02: tombol melayang tanpa tulisan/ikon
 **Tanggal:** 2026-12-02
 **Pemilik:** fai
 
@@ -82,13 +82,13 @@ memakai tinta, bukan biru.
 
 ### Tombol melayang
 
-- Lingkaran 44px, latar `#1C1B18`, monogram **AI** putih 11px/700.
+- Lingkaran 44px, latar `#1C1B18`, tanpa teks dan tanpa ikon. Hanya warna.
 - Border 1px `rgba(255,255,255,0.18)`, bayangan tipis.
 - Hover `#2A2823`; active `scale(0.97)`; focus-visible outline rust 2px.
 - Mode transparan tetap `opacity: 0` dan tetap bisa diklik.
 - `title` dihapus agar tooltip tidak membocorkan posisi saat transparan.
   `aria-label="Ask AI"` tetap ada.
-- Sparkle SVG lama dihapus.
+- Sparkle SVG lama dihapus, tidak diganti ikon apa pun.
 
 ### Panel jawaban
 
