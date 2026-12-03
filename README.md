@@ -2,7 +2,7 @@
 
 Ekstensi browser untuk membantu menjawab soal, termasuk soal bergambar.
 
-Dua build dari kode yang sama: `asisten-belajar-ai.zip` (nama tampilan Ask AI - Baca Halaman) dan `asisten-belajar-ai-sys.zip` (nama tampilan Sys).
+Dua build dari kode yang sama: `ask-ai-baca-halaman.zip` (nama tampilan Ask AI - Baca Halaman) dan `sys.zip` (nama tampilan Sys).
 
 ## Fitur
 
