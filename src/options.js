@@ -7,6 +7,7 @@ const modelEl = document.getElementById("model");
 const visionModelEl = document.getElementById("visionModel");
 const reasoningEffortEl = document.getElementById("reasoningEffort");
 const systemPromptEl = document.getElementById("systemPrompt");
+const showFloatingButtonEl = document.getElementById("showFloatingButton");
 const saveBtn = document.getElementById("saveBtn");
 const testBtn = document.getElementById("testBtn");
 const resetPromptBtn = document.getElementById("resetPromptBtn");
@@ -27,6 +28,7 @@ function readFormValues() {
     visionModel: visionModelEl.value,
     reasoningEffort: reasoningEffortEl.value,
     systemPrompt: systemPromptEl.value,
+    showFloatingButton: showFloatingButtonEl.checked,
   };
 }
 
@@ -44,6 +46,7 @@ async function load() {
   visionModelEl.value = cfg.visionModel;
   reasoningEffortEl.value = cfg.reasoningEffort;
   systemPromptEl.value = cfg.systemPrompt;
+  showFloatingButtonEl.checked = cfg.showFloatingButton;
 }
 
 toggleKeyBtn.addEventListener("click", () => {

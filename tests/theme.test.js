@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 const content = readFileSync(new URL("../src/content.js", import.meta.url), "utf8");
 const popupHtml = readFileSync(new URL("../popup.html", import.meta.url), "utf8");
 const optionsHtml = readFileSync(new URL("../options.html", import.meta.url), "utf8");
-const answerHtml = readFileSync(new URL("../answer.html", import.meta.url), "utf8");
 
 function styleBlock(html, label) {
   const match = html.match(/<style[^>]*>([\s\S]*?)<\/style>/);
@@ -13,9 +12,15 @@ function styleBlock(html, label) {
   return match[1];
 }
 
+function contentStyle(js) {
+  const match = js.match(/style\.textContent = `([\s\S]*?)`;/);
+  assert.ok(match, "style.textContent di content.js tidak ditemukan");
+  return match[1];
+}
+
+const contentCss = contentStyle(content);
 const popupCss = styleBlock(popupHtml, "popup");
 const optionsCss = styleBlock(optionsHtml, "options");
-const answerCss = styleBlock(answerHtml, "answer");
 
 function declarations(css, selector) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -65,6 +70,20 @@ function assertTextContrast(css, selector, fgProperty, bgSelector, label) {
   );
 }
 
+test("panel memakai warna paper-ink yang benar", () => {
+  assert.equal(color(contentCss, ".panel", "background"), "#FFFDF9");
+  assert.equal(color(contentCss, ".trigger", "background"), "#1C1B18");
+  assert.equal(color(contentCss, ".trigger", "color"), "#FFFFFF");
+});
+
+test("kontras teks panel dihitung dari CSS asli", () => {
+  assertTextContrast(contentCss, ".body", "color", ".body", "teks jawaban");
+  assertTextContrast(contentCss, ".footer", "color", ".footer", "meta footer");
+  assertTextContrast(contentCss, ".mini-toggle", "color", ".footer", "label transparan");
+  assertTextContrast(contentCss, ".trigger", "color", ".trigger", "teks tombol melayang");
+  assertTextContrast(contentCss, ".body.error", "color", ".body", "teks error panel");
+});
+
 test("kontras teks popup dihitung dari CSS asli", () => {
   assertTextContrast(popupCss, "body", "color", "body", "teks popup");
   assertTextContrast(popupCss, ".sub", "color", "body", "sub popup");
@@ -84,13 +103,6 @@ test("kontras teks popup dihitung dari CSS asli", () => {
   );
 });
 
-test("kontras teks halaman jawaban dihitung dari CSS asli", () => {
-  assertTextContrast(answerCss, "body", "color", "body", "teks halaman jawaban");
-  assertTextContrast(answerCss, ".meta", "color", "body", "meta jawaban");
-  assertTextContrast(answerCss, ".answer", "color", ".answer", "teks jawaban");
-  assertTextContrast(answerCss, ".primary", "color", ".primary", "tombol salin jawaban");
-});
-
 test("kontras teks dan border options dihitung dari CSS asli", () => {
   assertTextContrast(optionsCss, "body", "color", "body", "teks options");
   assertTextContrast(optionsCss, ".sub", "color", "body", "sub options");
@@ -107,7 +119,7 @@ test("kontras teks dan border options dihitung dari CSS asli", () => {
 });
 
 test("tidak ada warna lama, gradien, atau sparkle di UI", () => {
-  const files = content + popupHtml + optionsHtml + answerHtml;
+  const files = content + popupHtml + optionsHtml;
   for (const old of [
     "#0F172A",
     "#1E293B",

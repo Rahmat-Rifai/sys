@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Ask AI - Baca Halaman",
-  "version": "1.4.0",
+  "version": "1.3.4",
   "description": "Baca halaman atau teks yang diblok, lalu minta penjelasan dari AI.",
   "permissions": [
     "storage",
@@ -40,6 +40,7 @@
         "http://*/*"
       ],
       "js": [
+        "src/core/floating-button.js",
         "src/core/image-picker.js",
         "src/content.js"
       ],

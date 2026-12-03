@@ -6,10 +6,13 @@ export const DEFAULT_CONFIG = Object.freeze({
   reasoningEffort: "",
   systemPrompt:
     "Jawab sesingkat mungkin dan langsung ke inti. Jika pertanyaannya pilihan A atau B, cukup jawab A atau B. Jangan menambahkan penjelasan kecuali diminta.",
+  showFloatingButton: true,
+  buttonStyle: "visible",
   includeImages: false,
 });
 
 const VALID_EFFORTS = new Set(["", "low", "medium", "high"]);
+const VALID_BUTTON_STYLES = new Set(["visible", "transparent"]);
 
 export function normalizeConfig(raw) {
   const input = raw && typeof raw === "object" ? raw : {};
@@ -25,6 +28,14 @@ export function normalizeConfig(raw) {
   const reasoningEffort = VALID_EFFORTS.has(rawEffort) ? rawEffort : "";
   const rawPrompt = String(input.systemPrompt ?? "").trim();
   const systemPrompt = rawPrompt.length > 0 ? rawPrompt : DEFAULT_CONFIG.systemPrompt;
+  const showFloatingButton =
+    typeof input.showFloatingButton === "boolean"
+      ? input.showFloatingButton
+      : DEFAULT_CONFIG.showFloatingButton;
+  const rawButtonStyle = String(input.buttonStyle ?? "").trim().toLowerCase();
+  const buttonStyle = VALID_BUTTON_STYLES.has(rawButtonStyle)
+    ? rawButtonStyle
+    : DEFAULT_CONFIG.buttonStyle;
   const includeImages =
     typeof input.includeImages === "boolean"
       ? input.includeImages
@@ -37,6 +48,8 @@ export function normalizeConfig(raw) {
     visionModel,
     reasoningEffort,
     systemPrompt,
+    showFloatingButton,
+    buttonStyle,
     includeImages,
   };
 }
