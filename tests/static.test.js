@@ -22,8 +22,8 @@ test("image-picker dimuat sebelum content.js", () => {
   assert.ok(js.indexOf("src/core/image-picker.js") < js.indexOf("src/content.js"));
 });
 
-test("versi manifest 1.3.4", () => {
-  assert.equal(manifest.version, "1.3.4");
+test("versi manifest 1.4.1", () => {
+  assert.equal(manifest.version, "1.4.1");
 });
 
 test("content.js memakai helper, kunci posisi, label aksesibilitas, dan touch-action", () => {
@@ -82,6 +82,16 @@ test("tombol melayang polos tanpa teks atau ikon", () => {
   assert.doesNotMatch(content, /M12 2\.5/);
 });
 
+test("mode gambar mengambil tangkapan layar halaman", () => {
+  assert.match(content, /CAPTURE_SCREENSHOT/);
+  assert.match(content, /capturePageScreenshot/);
+  assert.match(content, /Tangkapan layar halaman/);
+  assert.match(content, /visibility = "hidden"/);
+  assert.match(background, /captureVisibleTab/);
+  assert.match(background, /format: "jpeg"/);
+  assert.match(background, /CAPTURE_SCREENSHOT/);
+});
+
 test("panel memakai palet paper-ink dan focus ring", () => {
   for (const color of ["#F7F5F0", "#FFFDF9", "#1C1B18", "#A33A1F", "#6B665C", "#8A8377"]) {
     assert.ok(content.includes(color));
@@ -100,7 +110,7 @@ test("panel ditutup dengan Escape dan jawaban diumumkan", () => {
 
 test("manifest memakai nama dan versi Ask AI - Baca Halaman", () => {
   assert.equal(manifest.name, "Ask AI - Baca Halaman");
-  assert.equal(manifest.version, "1.3.4");
+  assert.equal(manifest.version, "1.4.1");
   assert.equal(manifest.action.default_title, "Ask AI - Baca Halaman");
   assert.match(manifest.description, /minta penjelasan/);
 });

@@ -49,8 +49,12 @@ export function buildStudyMessages(
   const cleanTitle = typeof pageTitle === "string" ? pageTitle.trim() : "";
   const sourceLabel = isSelection ? "Teks yang dipilih dari halaman" : "Teks dari halaman web";
   const header = cleanTitle ? `${sourceLabel} ("${cleanTitle}"):` : `${sourceLabel}:`;
-  const textContent = `${header}\n\n${String(extractedText ?? "").trim()}`;
   const imageList = Array.isArray(images) ? images : [];
+  const imageHint =
+    imageList.length > 0
+      ? "\n\nJika soal tidak terbaca pada teks, baca dan jawab soal langsung dari gambar berikut."
+      : "";
+  const textContent = `${header}\n\n${String(extractedText ?? "").trim()}${imageHint}`;
   const userContent =
     imageList.length === 0
       ? textContent

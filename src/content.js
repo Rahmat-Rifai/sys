@@ -190,6 +190,46 @@
     return descriptors;
   }
 
+  function nextPaint() {
+    return new Promise((resolve) => {
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+      requestAnimationFrame(() => requestAnimationFrame(finish));
+      setTimeout(finish, 120);
+    });
+  }
+
+  async function capturePageScreenshot() {
+    if (!hostEl) return null;
+    const previousVisibility = hostEl.style.visibility;
+    hostEl.style.visibility = "hidden";
+    try {
+      await nextPaint();
+      const res = await chrome.runtime.sendMessage({ type: "CAPTURE_SCREENSHOT" });
+      if (!res || res.ok !== true || typeof res.dataUrl !== "string") return null;
+      if (!/^data:image\//i.test(res.dataUrl)) return null;
+      const dpr = Math.max(1, Number(window.devicePixelRatio) || 1);
+      return {
+        url: res.dataUrl,
+        label: "Tangkapan layar halaman",
+        naturalWidth: Math.max(100, Math.round(window.innerWidth * dpr)),
+        naturalHeight: Math.max(100, Math.round(window.innerHeight * dpr)),
+        hidden: false,
+        rectWidth: Math.max(80, window.innerWidth),
+        rectHeight: Math.max(80, window.innerHeight),
+        inMain: true,
+      };
+    } catch {
+      return null;
+    } finally {
+      hostEl.style.visibility = previousVisibility;
+    }
+  }
+
   async function copyTextWithFallback(text) {
     if (navigator.clipboard && window.isSecureContext) {
       try {
@@ -630,10 +670,16 @@
     bodyEl.textContent = useImages ? "Menyiapkan teks dan gambar..." : "Membaca teks...";
 
     const payload = extractPagePayload();
-    const images = ABAI_IMAGE_PICKER.imagesForRequest(
+    let images = ABAI_IMAGE_PICKER.imagesForRequest(
       useImages,
       collectPageImageDescriptors
     );
+    if (useImages) {
+      const screenshot = await capturePageScreenshot();
+      if (screenshot) {
+        images = [screenshot, ...images].slice(0, ABAI_IMAGE_PICKER.MAX_PAGE_IMAGES);
+      }
+    }
     const candidateCount = images.length;
     const sourceMeta = payload.isSelection ? "Sumber: Teks terpilih" : "Sumber: Halaman web";
     metaEl.textContent = sourceMeta;

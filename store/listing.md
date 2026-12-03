@@ -13,7 +13,7 @@ Baca halaman atau teks terpilih, lalu minta penjelasan AI. Mode gambar opsional.
 Ask AI - Baca Halaman membantu memahami isi halaman tanpa menyalin manual.
 
 - Klik tombol melayang untuk membaca seluruh halaman, atau blok teks untuk hanya mengirim bagian itu.
-- Aktifkan "Sertakan gambar" untuk mengirim maksimal 4 gambar dari konten utama.
+- Aktifkan "Sertakan gambar" untuk mengirim maksimal 4 gambar dari konten utama, termasuk tangkapan layar area yang terlihat bila soal tertanam sebagai gambar.
 - Panel jawaban bisa disalin, dibaca ulang, dan tombolnya digeser atau dibuat transparan.
 - Bawa API sendiri: isi API Base URL, API Key, dan model di Setelan. Kompatibel dengan endpoint gaya OpenAI.
 - API key dan setelan disimpan lokal di browser.

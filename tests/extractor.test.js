@@ -28,3 +28,10 @@ test("dengan gambar content menjadi array teks dan image_url", () => {
   assert.equal(content[3].text, "Gambar 2: Gambar 2");
   assert.equal(content[4].image_url.url, "data:image/jpeg;base64,BBBB");
 });
+
+test("dengan gambar teks meminta model membaca soal dari gambar", () => {
+  const messages = buildStudyMessages(config, "Teks halaman", "Halaman", false, [
+    { dataUrl: "data:image/jpeg;base64,BBBB", label: "Tangkapan layar halaman" },
+  ]);
+  assert.match(messages[1].content[0].text, /baca.*soal.*gambar/i);
+});
