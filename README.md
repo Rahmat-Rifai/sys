@@ -11,6 +11,7 @@ Dua build dari kode yang sama: `ask-ai-baca-halaman.zip` (nama tampilan Ask AI -
 - API Base URL default kosong; isi endpoint sendiri di Setelan.
 - Model teks default `coa/deepseek-v4-1-flash-1017`; model gambar default `coa/gpt-6-luna`.
 - Panel ringkas, tombol bisa digeser, mode transparan, dan sembunyikan total.
+- Konteks soal opsional: saat aktif, soal dan jawaban AI disimpan lokal agar soal berikutnya bisa memakai konteks sebelumnya. Tombol `Hapus konteks` mengosongkan riwayat.
 - API key disimpan lokal di browser.
 
 ## Pasang
@@ -25,6 +26,7 @@ Dua build dari kode yang sama: `ask-ai-baca-halaman.zip` (nama tampilan Ask AI -
 - `Nama Model`: model untuk teks.
 - `Model gambar (vision)`: model untuk gambar. Dipakai otomatis saat mode gambar aktif dan model teks tidak mendukung gambar.
 - `Sertakan gambar`: ada di panel, default mati.
+- `Konteks`: ada di panel, default mati. Saat aktif, riwayat soal dan jawaban disimpan lokal dan ikut dikirim saat soal berikutnya.
 
 ## Tes
 
