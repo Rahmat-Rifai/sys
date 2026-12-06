@@ -4,10 +4,20 @@ import { prepareImages } from "./core/images.js";
 import { buildAskError } from "./core/ask-error.js";
 import { imageRequestPlan } from "./core/vision.js";
 import { askModel } from "./core/api-client.js";
+import "./core/context.js";
 
 async function loadConfig() {
   const stored = await chrome.storage.local.get("studyAssistantConfig");
   return normalizeConfig(stored?.studyAssistantConfig);
+}
+
+async function loadContextState() {
+  const stored = await chrome.storage.local.get("studyAssistantContext");
+  return ABAI_CONTEXT.normalizeState(stored?.studyAssistantContext);
+}
+
+async function saveContextState(state) {
+  await chrome.storage.local.set({ studyAssistantContext: state });
 }
 
 function isExtensionOriginSender(sender) {
@@ -60,6 +70,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       let imageWarning = "";
       try {
         const config = await loadConfig();
+        const contextState = await loadContextState();
         const cleaned = cleanExtractedText(message.text);
         const requestedImages = Array.isArray(message.images) ? message.images.length : 0;
         const imagePlan = imageRequestPlan(config, requestedImages);
@@ -95,12 +106,29 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           effectiveText,
           message.pageTitle || "",
           Boolean(message.isSelection),
-          prepared.images
+          prepared.images,
+          ABAI_CONTEXT.formatContextForPrompt(contextState)
         );
         const answer = await askModel(
           { ...config, model: imagePlan.model || config.model },
           messages
         );
+        let contextEnabled = contextState.enabled;
+        let contextCount = contextState.entries.length;
+        if (typeof answer === "string" && answer.trim()) {
+          const latest = await loadContextState();
+          contextEnabled = latest.enabled;
+          contextCount = latest.entries.length;
+          if (latest.enabled) {
+            const saved = ABAI_CONTEXT.appendEntry(
+              latest,
+              cleaned || "[soal bergambar]",
+              answer
+            );
+            await saveContextState(saved);
+            contextCount = saved.entries.length;
+          }
+        }
         sendResponse({
           ok: true,
           answer,
@@ -108,6 +136,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           imageCount: prepared.images.length,
           imageFailed: prepared.failed,
           imageWarning,
+          contextEnabled,
+          contextCount,
         });
       } catch (err) {
         const error = buildAskError(err?.message, prepared.images.length);

@@ -236,3 +236,11 @@ test("panel punya toggle konteks dan tombol hapus", () => {
   assert.match(content, /ABAI_CONTEXT/);
   assert.match(content, /studyAssistantContext/);
 });
+
+test("background memuat dan menyimpan konteks setelah jawaban", () => {
+  assert.match(background, /core\/context\.js/);
+  assert.match(background, /formatContextForPrompt/);
+  assert.match(background, /appendEntry/);
+  assert.match(background, /contextCount/);
+  assert.match(background, /soal bergambar/);
+});
