@@ -42,6 +42,7 @@
       "js": [
         "src/core/floating-button.js",
         "src/core/image-picker.js",
+        "src/core/context.js",
         "src/content.js"
       ],
       "run_at": "document_idle"

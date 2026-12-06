@@ -222,3 +222,17 @@ test("klik tombol saat permintaan berjalan tetap membuka panel", () => {
   assert.ok(guardIndex > -1);
   assert.ok(openIndex < guardIndex);
 });
+
+test("context dimuat sebelum content.js", () => {
+  const js = manifest.content_scripts[0].js;
+  assert.ok(js.indexOf("src/core/context.js") >= 0);
+  assert.ok(js.indexOf("src/core/context.js") < js.indexOf("src/content.js"));
+});
+
+test("panel punya toggle konteks dan tombol hapus", () => {
+  assert.match(content, /Konteks: aktif/);
+  assert.match(content, /Konteks: mati/);
+  assert.match(content, /Hapus konteks/);
+  assert.match(content, /ABAI_CONTEXT/);
+  assert.match(content, /studyAssistantContext/);
+});

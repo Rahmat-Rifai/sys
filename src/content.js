@@ -45,6 +45,9 @@
   let copyBtn = null;
   let transparentToggleEl = null;
   let imageToggleEl = null;
+  let contextToggleBtn = null;
+  let contextClearBtn = null;
+  let contextState = ABAI_CONTEXT.normalizeState(null);
   let lastAnswer = "";
   let inFlight = false;
   let showFloatingButton = true;
@@ -430,6 +433,51 @@
     }
   }
 
+  function applyContextState(raw) {
+    contextState = ABAI_CONTEXT.normalizeState(raw);
+    if (contextToggleBtn) {
+      contextToggleBtn.textContent = contextState.enabled ? "Konteks: aktif" : "Konteks: mati";
+      contextToggleBtn.classList.toggle("active", contextState.enabled);
+      contextToggleBtn.setAttribute("aria-pressed", contextState.enabled ? "true" : "false");
+    }
+    if (contextClearBtn) {
+      contextClearBtn.disabled = contextState.entries.length === 0;
+    }
+  }
+
+  function contextMetaSuffix() {
+    const meta = ABAI_CONTEXT.contextMeta(contextState);
+    return meta ? ` • ${meta}` : "";
+  }
+
+  function responseContextSuffix(res) {
+    if (res && typeof res.contextEnabled === "boolean" && typeof res.contextCount === "number") {
+      if (!res.contextEnabled) return "";
+      const count = Math.max(0, Math.trunc(res.contextCount));
+      return count > 0 ? ` • Konteks ${count} soal` : " • Konteks aktif";
+    }
+    return contextMetaSuffix();
+  }
+
+  async function saveContextState(next) {
+    applyContextState(next);
+    try {
+      await chrome.storage.local.set({ studyAssistantContext: next });
+    } catch {
+      // Status tetap berlaku di sesi ini walau penyimpanan gagal.
+    }
+  }
+
+  async function onContextToggle() {
+    await saveContextState(ABAI_CONTEXT.toggleState(contextState, !contextState.enabled));
+  }
+
+  async function onContextClear() {
+    if (contextState.entries.length === 0) return;
+    if (!window.confirm("Hapus semua konteks soal?")) return;
+    await saveContextState(ABAI_CONTEXT.clearEntries(contextState));
+  }
+
   function ensureUi() {
     if (shadowRoot && shadowRoot.host && shadowRoot.host.isConnected) return;
     const mountTarget = document.documentElement || document.body;
@@ -526,6 +574,10 @@
       .footer > span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
       .footer .mini-btn { border-color:#8A8377; background:#FFFDF9; padding:4px 7px; font-size:11px; }
       .footer .mini-btn:hover { background:#F1EEE6; }
+      .footer .mini-btn.active { border-color:#A33A1F; background:#A33A1F; color:#FFFDF9; }
+      .footer .mini-btn.active:hover { background:#8E321B; }
+      .footer .mini-btn:disabled { opacity:0.45; cursor:default; }
+      .footer .mini-btn:disabled:hover { background:#FFFDF9; }
       .mini-toggle {
         display:inline-flex; align-items:center; gap:5px;
         font-size:11px; color:#4A463E; cursor:pointer; user-select:none; white-space:nowrap;
@@ -597,6 +649,21 @@
     retryBtn.textContent = "Baca ulang";
     retryBtn.addEventListener("click", () => runStudyQuery());
 
+    contextToggleBtn = document.createElement("button");
+    contextToggleBtn.type = "button";
+    contextToggleBtn.className = "mini-btn";
+    contextToggleBtn.addEventListener("click", () => {
+      onContextToggle();
+    });
+
+    contextClearBtn = document.createElement("button");
+    contextClearBtn.type = "button";
+    contextClearBtn.className = "mini-btn";
+    contextClearBtn.textContent = "Hapus konteks";
+    contextClearBtn.addEventListener("click", () => {
+      onContextClear();
+    });
+
     transparentToggleEl = document.createElement("input");
     transparentToggleEl.type = "checkbox";
     transparentToggleEl.id = "transparentToggle";
@@ -620,7 +687,14 @@
     imageLabelEl.className = "mini-toggle";
     imageLabelEl.append(imageToggleEl, document.createTextNode("Sertakan gambar"));
 
-    footer.append(metaEl, transparentLabel, imageLabelEl, retryBtn);
+    footer.append(
+      metaEl,
+      contextToggleBtn,
+      contextClearBtn,
+      transparentLabel,
+      imageLabelEl,
+      retryBtn
+    );
     panelEl.append(header, noticeEl, bodyEl, footer);
 
     triggerBtn = document.createElement("button");
@@ -639,6 +713,7 @@
     wrap.append(panelEl, triggerBtn);
     shadowRoot.append(style, wrap);
     mountTarget.appendChild(host);
+    applyContextState(contextState);
     syncVisibility();
   }
 
@@ -682,7 +757,7 @@
     }
     const candidateCount = images.length;
     const sourceMeta = payload.isSelection ? "Sumber: Teks terpilih" : "Sumber: Halaman web";
-    metaEl.textContent = sourceMeta;
+    metaEl.textContent = `${sourceMeta}${contextMetaSuffix()}`;
 
     try {
       const res = await chrome.runtime.sendMessage({
@@ -697,16 +772,17 @@
         bodyEl.className = "body";
         bodyEl.textContent = lastAnswer;
         setNotice(res.imageWarning);
-        if (useImages) {
-          metaEl.textContent = res.imageWarning
+        const answerMeta = useImages
+          ? res.imageWarning
             ? `${sourceMeta} (gambar tidak dikirim)`
             : ABAI_IMAGE_PICKER.buildImageMeta(
                 sourceMeta,
                 candidateCount,
                 res.imageCount,
                 res.imageFailed
-              );
-        }
+              )
+          : sourceMeta;
+        metaEl.textContent = `${answerMeta}${responseContextSuffix(res)}`;
       } else {
         setNotice(res && res.imageWarning);
         bodyEl.className = "body error";
@@ -728,11 +804,15 @@
     return false;
   });
 
-  chrome.storage.local.get(["studyAssistantConfig", "floatingButtonPosition"], (res) => {
-    applyConfig(res?.studyAssistantConfig);
-    ensureUi();
-    loadPosition(res?.floatingButtonPosition);
-  });
+  chrome.storage.local.get(
+    ["studyAssistantConfig", "floatingButtonPosition", "studyAssistantContext"],
+    (res) => {
+      applyConfig(res?.studyAssistantConfig);
+      applyContextState(res?.studyAssistantContext);
+      ensureUi();
+      loadPosition(res?.floatingButtonPosition);
+    }
+  );
 
   window.addEventListener("blur", cancelDrag);
 
@@ -751,6 +831,9 @@
     }
     if (changes.floatingButtonPosition) {
       loadPosition(changes.floatingButtonPosition.newValue);
+    }
+    if (changes.studyAssistantContext) {
+      applyContextState(changes.studyAssistantContext.newValue);
     }
   });
 
