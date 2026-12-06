@@ -48,6 +48,9 @@
   let contextToggleBtn = null;
   let contextClearBtn = null;
   let contextState = ABAI_CONTEXT.normalizeState(null);
+  let metaBase = "Siap membaca halaman";
+  let metaContextOverride = "";
+  let contextEventSeen = false;
   let lastAnswer = "";
   let inFlight = false;
   let showFloatingButton = true;
@@ -433,8 +436,20 @@
     }
   }
 
+  function renderMeta() {
+    if (!metaEl) return;
+    metaEl.textContent = `${metaBase}${metaContextOverride || contextMetaSuffix()}`;
+  }
+
+  function setMeta(base, contextSuffixOverride = "") {
+    metaBase = typeof base === "string" && base ? base : metaBase;
+    metaContextOverride = contextSuffixOverride;
+    renderMeta();
+  }
+
   function applyContextState(raw) {
     contextState = ABAI_CONTEXT.normalizeState(raw);
+    metaContextOverride = "";
     if (contextToggleBtn) {
       contextToggleBtn.textContent = contextState.enabled ? "Konteks: aktif" : "Konteks: mati";
       contextToggleBtn.classList.toggle("active", contextState.enabled);
@@ -443,6 +458,7 @@
     if (contextClearBtn) {
       contextClearBtn.disabled = contextState.entries.length === 0;
     }
+    renderMeta();
   }
 
   function contextMetaSuffix() {
@@ -454,28 +470,38 @@
     if (res && typeof res.contextEnabled === "boolean" && typeof res.contextCount === "number") {
       if (!res.contextEnabled) return "";
       const count = Math.max(0, Math.trunc(res.contextCount));
-      return count > 0 ? ` • Konteks ${count} soal` : " • Konteks aktif";
+      return count > 0 ? ` • Konteks: ${count} soal` : " • Konteks aktif";
     }
     return contextMetaSuffix();
   }
 
-  async function saveContextState(next) {
-    applyContextState(next);
+  async function applyContextMutation(message, failureText) {
     try {
-      await chrome.storage.local.set({ studyAssistantContext: next });
-    } catch {
-      // Status tetap berlaku di sesi ini walau penyimpanan gagal.
+      const res = await chrome.runtime.sendMessage(message);
+      if (res && res.ok && res.context) {
+        setNotice("");
+        applyContextState(res.context);
+        return true;
+      }
+      setNotice((res && res.error) || failureText);
+      return false;
+    } catch (err) {
+      setNotice(`${failureText} ${err?.message || ""}`.trim());
+      return false;
     }
   }
 
   async function onContextToggle() {
-    await saveContextState(ABAI_CONTEXT.toggleState(contextState, !contextState.enabled));
+    await applyContextMutation(
+      { type: "CONTEXT_SET_ENABLED", enabled: !contextState.enabled },
+      "Gagal mengubah status konteks."
+    );
   }
 
   async function onContextClear() {
     if (contextState.entries.length === 0) return;
     if (!window.confirm("Hapus semua konteks soal?")) return;
-    await saveContextState(ABAI_CONTEXT.clearEntries(contextState));
+    await applyContextMutation({ type: "CONTEXT_CLEAR" }, "Gagal menghapus konteks.");
   }
 
   function ensureUi() {
@@ -757,7 +783,7 @@
     }
     const candidateCount = images.length;
     const sourceMeta = payload.isSelection ? "Sumber: Teks terpilih" : "Sumber: Halaman web";
-    metaEl.textContent = `${sourceMeta}${contextMetaSuffix()}`;
+    setMeta(sourceMeta);
 
     try {
       const res = await chrome.runtime.sendMessage({
@@ -771,7 +797,7 @@
         lastAnswer = res.answer || "";
         bodyEl.className = "body";
         bodyEl.textContent = lastAnswer;
-        setNotice(res.imageWarning);
+        setNotice([res.imageWarning, res.contextWarning].filter(Boolean).join("\n"));
         const answerMeta = useImages
           ? res.imageWarning
             ? `${sourceMeta} (gambar tidak dikirim)`
@@ -782,9 +808,11 @@
                 res.imageFailed
               )
           : sourceMeta;
-        metaEl.textContent = `${answerMeta}${responseContextSuffix(res)}`;
+        setMeta(answerMeta, responseContextSuffix(res));
       } else {
-        setNotice(res && res.imageWarning);
+        setNotice(
+          [res && res.imageWarning, res && res.contextWarning].filter(Boolean).join("\n")
+        );
         bodyEl.className = "body error";
         bodyEl.textContent = (res && res.error) || "Gagal mendapatkan jawaban dari API.";
       }
@@ -805,10 +833,12 @@
   });
 
   chrome.storage.local.get(
-    ["studyAssistantConfig", "floatingButtonPosition", "studyAssistantContext"],
+    ["studyAssistantConfig", "floatingButtonPosition", ABAI_CONTEXT.STORAGE_KEY],
     (res) => {
       applyConfig(res?.studyAssistantConfig);
-      applyContextState(res?.studyAssistantContext);
+      if (!contextEventSeen) {
+        applyContextState(res?.[ABAI_CONTEXT.STORAGE_KEY]);
+      }
       ensureUi();
       loadPosition(res?.floatingButtonPosition);
     }
@@ -832,8 +862,10 @@
     if (changes.floatingButtonPosition) {
       loadPosition(changes.floatingButtonPosition.newValue);
     }
-    if (changes.studyAssistantContext) {
-      applyContextState(changes.studyAssistantContext.newValue);
+    const contextChange = changes[ABAI_CONTEXT.STORAGE_KEY];
+    if (contextChange) {
+      contextEventSeen = true;
+      applyContextState(contextChange.newValue);
     }
   });
 

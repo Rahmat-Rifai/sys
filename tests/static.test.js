@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const background = readFileSync(new URL("../src/background.js", import.meta.url), "utf8");
 const manifest = JSON.parse(readFileSync(new URL("../manifest.json", import.meta.url), "utf8"));
 const content = readFileSync(new URL("../src/content.js", import.meta.url), "utf8");
+const contextCore = readFileSync(new URL("../src/core/context.js", import.meta.url), "utf8");
 const optionsJs = readFileSync(new URL("../src/options.js", import.meta.url), "utf8");
 const popupHtml = readFileSync(new URL("../popup.html", import.meta.url), "utf8");
 const popupJs = readFileSync(new URL("../src/popup.js", import.meta.url), "utf8");
@@ -234,13 +235,24 @@ test("panel punya toggle konteks dan tombol hapus", () => {
   assert.match(content, /Konteks: mati/);
   assert.match(content, /Hapus konteks/);
   assert.match(content, /ABAI_CONTEXT/);
-  assert.match(content, /studyAssistantContext/);
+  assert.match(content, /ABAI_CONTEXT\.STORAGE_KEY/);
+  assert.match(contextCore, /studyAssistantContext/);
+  assert.match(contextCore, /soal bergambar/);
+});
+
+test("metadata konteks dirender ulang saat state berubah", () => {
+  assert.match(content, /function renderMeta/);
+  assert.match(content, /function setMeta/);
+  assert.match(content, /applyContextState[\s\S]*?renderMeta\(\)/);
+  assert.match(content, /CONTEXT_SET_ENABLED/);
+  assert.match(content, /CONTEXT_CLEAR/);
 });
 
 test("background memuat dan menyimpan konteks setelah jawaban", () => {
-  assert.match(background, /core\/context\.js/);
+  assert.match(background, /core\/context-store\.js/);
   assert.match(background, /formatContextForPrompt/);
-  assert.match(background, /appendEntry/);
+  assert.match(background, /contextStore\.append/);
   assert.match(background, /contextCount/);
-  assert.match(background, /soal bergambar/);
+  assert.match(background, /imageQuestionLabel/);
+  assert.match(background, /contextWarning/);
 });

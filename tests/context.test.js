@@ -92,6 +92,29 @@ test("contextMeta memberi status yang bisa ditampilkan", () => {
   assert.equal(C.contextMeta(C.normalizeState({ enabled: true })), "Konteks aktif");
   assert.equal(
     C.contextMeta(C.normalizeState({ enabled: true, entries: [{ question: "Q", answer: "A" }] })),
-    "Konteks 1 soal"
+    "Konteks: 1 soal"
   );
+});
+
+test("formatContextForPrompt tetap dalam batas walau banyak baris baru", () => {
+  const longQuestion = Array.from({ length: 200 }, (_, i) => `baris ${i} isi soal`).join("\n");
+  let state = C.normalizeState({ enabled: true });
+  for (let i = 0; i < 6; i += 1) {
+    state = C.appendEntry(state, `${longQuestion} ${i}`, "jawaban\n".repeat(100), i + 1);
+  }
+  const text = C.formatContextForPrompt(state);
+  assert.ok(text.length > 0);
+  assert.ok(text.length <= C.MAX_TOTAL_CHARS);
+});
+
+test("imageQuestionLabel stabil untuk gambar sama dan beda untuk gambar berbeda", () => {
+  const images = [{ dataUrl: "data:image/jpeg;base64,AAAA", label: "Tangkapan layar halaman" }];
+  const a = C.imageQuestionLabel("Halaman ujian", images);
+  const b = C.imageQuestionLabel("Halaman ujian", images);
+  const c = C.imageQuestionLabel("Halaman ujian", [
+    { ...images[0], dataUrl: "data:image/jpeg;base64,BBBB" },
+  ]);
+  assert.match(a, /^\[soal bergambar\] #[0-9a-f]{8}$/);
+  assert.equal(a, b);
+  assert.notEqual(a, c);
 });

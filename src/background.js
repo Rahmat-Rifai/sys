@@ -5,20 +5,17 @@ import { buildAskError } from "./core/ask-error.js";
 import { imageRequestPlan } from "./core/vision.js";
 import { askModel } from "./core/api-client.js";
 import "./core/context.js";
+import { createContextStore } from "./core/context-store.js";
 
 async function loadConfig() {
   const stored = await chrome.storage.local.get("studyAssistantConfig");
   return normalizeConfig(stored?.studyAssistantConfig);
 }
 
-async function loadContextState() {
-  const stored = await chrome.storage.local.get("studyAssistantContext");
-  return ABAI_CONTEXT.normalizeState(stored?.studyAssistantContext);
-}
-
-async function saveContextState(state) {
-  await chrome.storage.local.set({ studyAssistantContext: state });
-}
+const contextStore = createContextStore({
+  storage: chrome.storage.local,
+  storageKey: ABAI_CONTEXT.STORAGE_KEY,
+});
 
 function isExtensionOriginSender(sender) {
   if (!sender || sender.id !== chrome.runtime.id) {
@@ -64,13 +61,39 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
 
+  if (message.type === "CONTEXT_SET_ENABLED" || message.type === "CONTEXT_CLEAR") {
+    (async () => {
+      try {
+        if (message.type === "CONTEXT_SET_ENABLED" && typeof message.enabled !== "boolean") {
+          sendResponse({ ok: false, error: "Nilai status konteks tidak valid." });
+          return;
+        }
+        const context =
+          message.type === "CONTEXT_CLEAR"
+            ? await contextStore.clear()
+            : await contextStore.setEnabled(message.enabled);
+        sendResponse({ ok: true, context });
+      } catch (err) {
+        sendResponse({ ok: false, error: err?.message || "Gagal memperbarui konteks." });
+      }
+    })();
+    return true;
+  }
+
   if (message.type === "ASK_AI") {
     (async () => {
       let prepared = { images: [], failed: 0 };
       let imageWarning = "";
+      let contextWarning = "";
       try {
         const config = await loadConfig();
-        const contextState = await loadContextState();
+        let contextState = ABAI_CONTEXT.normalizeState(null);
+        try {
+          contextState = await contextStore.load();
+        } catch {
+          contextWarning =
+            "Konteks tidak bisa dibaca. Pertanyaan tetap dikirim tanpa konteks.";
+        }
         const cleaned = cleanExtractedText(message.text);
         const requestedImages = Array.isArray(message.images) ? message.images.length : 0;
         const imagePlan = imageRequestPlan(config, requestedImages);
@@ -116,17 +139,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         let contextEnabled = contextState.enabled;
         let contextCount = contextState.entries.length;
         if (typeof answer === "string" && answer.trim()) {
-          const latest = await loadContextState();
-          contextEnabled = latest.enabled;
-          contextCount = latest.entries.length;
-          if (latest.enabled) {
-            const saved = ABAI_CONTEXT.appendEntry(
-              latest,
-              cleaned || "[soal bergambar]",
+          try {
+            const saved = await contextStore.append(
+              cleaned ||
+                ABAI_CONTEXT.imageQuestionLabel(message.pageTitle || "", prepared.images),
               answer
             );
-            await saveContextState(saved);
+            contextEnabled = saved.enabled;
             contextCount = saved.entries.length;
+          } catch {
+            contextWarning = contextWarning
+              ? `${contextWarning} Konteks gagal disimpan.`
+              : "Jawaban berhasil, tetapi konteks gagal disimpan.";
           }
         }
         sendResponse({
@@ -138,6 +162,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           imageWarning,
           contextEnabled,
           contextCount,
+          contextWarning,
         });
       } catch (err) {
         const error = buildAskError(err?.message, prepared.images.length);
@@ -147,6 +172,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           imageCount: prepared.images.length,
           imageFailed: prepared.failed,
           imageWarning,
+          contextWarning,
         });
       }
     })();

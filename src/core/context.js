@@ -131,8 +131,35 @@
       return "";
     }
     return normalized.entries.length > 0
-      ? `Konteks ${normalized.entries.length} soal`
+      ? `Konteks: ${normalized.entries.length} soal`
       : "Konteks aktif";
+  }
+
+  function hashText(value) {
+    const text = String(value ?? "");
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i += 1) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return (hash >>> 0).toString(16).padStart(8, "0");
+  }
+
+  function imageQuestionLabel(pageTitle, images) {
+    const list = Array.isArray(images) ? images : [];
+    const parts = list.map((image) => {
+      const label = image && typeof image.label === "string" ? image.label : "";
+      const source =
+        image && typeof image.dataUrl === "string"
+          ? image.dataUrl
+          : image && typeof image.url === "string"
+            ? image.url
+            : "";
+      return `${label}|${source.slice(0, 200000)}`;
+    });
+    const title =
+      typeof pageTitle === "string" ? pageTitle.trim().slice(0, 200) : "";
+    return `[soal bergambar] #${hashText(`${title}\n${parts.join("\n")}`)}`;
   }
 
   return {
@@ -147,5 +174,6 @@
     appendEntry,
     formatContextForPrompt,
     contextMeta,
+    imageQuestionLabel,
   };
 });
