@@ -39,7 +39,8 @@ export function buildStudyMessages(
   extractedText,
   pageTitle = "",
   isSelection = false,
-  images = []
+  images = [],
+  contextText = ""
 ) {
   const systemPrompt =
     config && typeof config.systemPrompt === "string" && config.systemPrompt.trim().length > 0
@@ -54,7 +55,9 @@ export function buildStudyMessages(
     imageList.length > 0
       ? "\n\nJika soal tidak terbaca pada teks, baca dan jawab soal langsung dari gambar berikut."
       : "";
-  const textContent = `${header}\n\n${String(extractedText ?? "").trim()}${imageHint}`;
+  const cleanContext = typeof contextText === "string" ? contextText.trim() : "";
+  const contextBlock = cleanContext ? `${cleanContext}\n\n` : "";
+  const textContent = `${contextBlock}${header}\n\n${String(extractedText ?? "").trim()}${imageHint}`;
   const userContent =
     imageList.length === 0
       ? textContent

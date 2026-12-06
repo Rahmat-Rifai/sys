@@ -35,3 +35,20 @@ test("dengan gambar teks meminta model membaca soal dari gambar", () => {
   ]);
   assert.match(messages[1].content[0].text, /baca.*soal.*gambar/i);
 });
+
+test("konteks soal sebelumnya masuk sebelum teks halaman", () => {
+  const messages = buildStudyMessages(
+    config,
+    "Soal baru",
+    "Halaman",
+    false,
+    [],
+    "Konteks soal sebelumnya:\nSoal 1: Soal lama\nJawaban 1: Jawaban lama"
+  );
+  assert.equal(typeof messages[1].content, "string");
+  assert.match(messages[1].content, /Konteks soal sebelumnya/);
+  assert.ok(
+    messages[1].content.indexOf("Konteks soal sebelumnya") <
+      messages[1].content.indexOf("Soal baru")
+  );
+});
